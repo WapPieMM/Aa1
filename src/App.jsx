@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { motion, MotionConfig } from "framer-motion";
 import {
   BadgeCheck,
   Image as ImageIcon,
@@ -11,6 +12,7 @@ import {
 } from "lucide-react";
 import { supabase, supabaseReady } from "./supabase";
 import { hexToRgbString, siteConfig, THEME_PRESETS } from "./config/site";
+import { AtmosphericBackground } from "./components/AtmosphericBackground";
 import { ContactHub } from "./components/ContactHub";
 import { ReviewCard } from "./components/ReviewCard";
 import { LightboxModal } from "./components/LightboxModal";
@@ -29,6 +31,32 @@ const defaultSettings = {
     style: siteConfig.themeStyle,
     accentColor: siteConfig.accentColor,
     shopDetails: "",
+  },
+};
+
+const heroContainerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.085,
+      delayChildren: 0.04,
+    },
+  },
+};
+
+const heroItemVariants = {
+  hidden: { opacity: 0, y: 18, scale: 0.97 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: {
+      type: "spring",
+      stiffness: 270,
+      damping: 24,
+      mass: 0.85,
+    },
   },
 };
 
@@ -300,7 +328,11 @@ export default function App() {
       return;
     }
     setSettings((v) => ({ ...v, is_open: next }));
-    setNotice(next ? "เปลี่ยนสถานะเป็น เปิดร้าน แล้ว" : "เปลี่ยนสถานะเป็น ปิดร้านชั่วคราว แล้ว");
+    setNotice(
+      next
+        ? "เปลี่ยนสถานะเป็น เปิดร้าน แล้ว"
+        : "เปลี่ยนสถานะเป็น ปิดร้านชั่วคราว แล้ว"
+    );
   }
 
   async function handleSaveSettings(e) {
@@ -373,7 +405,10 @@ export default function App() {
 
   const averageRating = useMemo(() => {
     if (!publishedReviews.length) return "5.0";
-    const sum = publishedReviews.reduce((acc, r) => acc + (Number(r.rating) || 5), 0);
+    const sum = publishedReviews.reduce(
+      (acc, r) => acc + (Number(r.rating) || 5),
+      0
+    );
     return (sum / publishedReviews.length).toFixed(1);
   }, [publishedReviews]);
 
@@ -388,7 +423,9 @@ export default function App() {
   }, [publishedReviews]);
 
   const proofCount = useMemo(
-    () => publishedReviews.filter((r) => Boolean(r.proof_image || r.image_url)).length,
+    () =>
+      publishedReviews.filter((r) => Boolean(r.proof_image || r.image_url))
+        .length,
     [publishedReviews]
   );
 
@@ -424,301 +461,358 @@ export default function App() {
   const displayContacts = supabaseReady ? contacts : siteConfig.previewContacts;
   const currentYear = new Date().getFullYear();
 
+  const filterItems = useMemo(() => {
+    const items = [
+      { id: "all", label: `ทั้งหมด (${publishedReviews.length})`, icon: null },
+    ];
+    if (proofCount > 0) {
+      items.push({
+        id: "with-proof",
+        label: `มีรูปสลิป (${proofCount})`,
+        icon: "image",
+      });
+    }
+    gameFilters.forEach((game) => {
+      items.push({ id: game, label: game, icon: null });
+    });
+    return items;
+  }, [publishedReviews.length, proofCount, gameFilters]);
+
   return (
-    <div
-      className={`hub-root theme-${activeThemeStyle}`}
-      style={themeVars}
-    >
-      <div className="ambient-glow" aria-hidden="true" />
+    <MotionConfig reducedMotion="user">
+      <div className={`hub-root theme-${activeThemeStyle}`} style={themeVars}>
+        <AtmosphericBackground />
 
-      {!supabaseReady && page === "home" && (
-        <div className="env-banner" role="status">
-          <span>
-            โหมดแสดงตัวอย่าง (ยังไม่เชื่อมต่อ Supabase — กรุณาตั้งค่า{" "}
-            <code>.env</code> เพื่อดึงรีวิวและช่องทางติดต่อจริง)
-          </span>
-        </div>
-      )}
+        {!supabaseReady && page === "home" && (
+          <div className="env-banner" role="status">
+            <span>
+              โหมดแสดงตัวอย่าง (ยังไม่เชื่อมต่อ Supabase — กรุณาตั้งค่า{" "}
+              <code>.env</code> เพื่อดึงรีวิวและช่องทางติดต่อจริง)
+            </span>
+          </div>
+        )}
 
-      {page === "home" && (
-        <div className="hub-container">
-          {/* 1. Profile & Trust Header */}
-          <header className="profile-header">
-            <div className="avatar-shell">
-              <div className="avatar-ring">
-                {settings.logo_url ? (
-                  <img
-                    src={settings.logo_url}
-                    alt={storeName}
-                    className="avatar-img"
-                  />
-                ) : (
-                  <div className="avatar-fallback" aria-hidden="true">
-                    {storeName.slice(0, 2).toUpperCase()}
-                  </div>
-                )}
-              </div>
-              <span
-                className="verified-avatar-badge"
-                title={siteConfig.verifiedLabel}
-                aria-label={siteConfig.verifiedLabel}
-              >
-                <BadgeCheck size={18} strokeWidth={2.4} />
-              </span>
-            </div>
-
-            <div className="profile-identity">
-              <div className="store-name-row">
-                <h1 className="store-name">{storeName}</h1>
-                <span className="verified-tag">
-                  <ShieldCheck size={13} />
-                  <span>{siteConfig.verifiedLabel}</span>
-                </span>
-              </div>
-              <p className="store-tagline">{tagline}</p>
-            </div>
-
-            <div className="trust-pills" aria-label="สถิติความน่าเชื่อถือ">
-              <div className="trust-pill">
-                <ShieldCheck size={14} className="trust-pill-icon accent" />
-                <strong>{publishedReviews.length.toLocaleString("th-TH")}</strong>
-                <span>รีวิวเครดิตยืนยันแล้ว</span>
-              </div>
-
-              <div className="trust-pill">
-                <Star size={14} className="trust-pill-icon star" fill="currentColor" />
-                <strong>{averageRating} ★</strong>
-                <span>Rating</span>
-              </div>
-
-              <div
-                className={`trust-pill status ${settings.is_open ? "is-open" : "is-closed"}`}
-              >
-                <span className="status-indicator" aria-hidden="true" />
-                <span>{settings.is_open ? "เปิดให้บริการ" : "ปิดชั่วคราว"}</span>
-              </div>
-            </div>
-
-            {settings.theme?.shopDetails?.trim() && (
-              <div className="store-announcement glass-panel">
-                <p>{settings.theme.shopDetails}</p>
-              </div>
-            )}
-          </header>
-
-          {/* 2. Contact Channels Section */}
-          <ContactHub contacts={displayContacts} />
-
-          {/* 3. Reviews & Credits Gallery */}
-          <section className="reviews-section" id="reviews" aria-label="รีวิวและเครดิตจากลูกค้า">
-            <div className="reviews-header">
-              <div>
-                <p className="eyebrow">VERIFIED CREDITS &amp; REVIEWS</p>
-                <h2>
-                  รีวิว &amp; เครดิตจากลูกค้า
-                  <span className="reviews-total-badge">
-                    {publishedReviews.length}
-                  </span>
-                </h2>
-              </div>
-
-              {supabaseReady && (
-                <button
-                  type="button"
-                  className="btn-glass write-review-btn"
-                  onClick={() => {
-                    setReviewMessage("");
-                    setSubmitModalOpen(true);
+        {page === "home" && (
+          <div className="hub-container">
+            {/* 1. Profile & Trust Header with Staggered Spring Entrance */}
+            <motion.header
+              className="profile-header"
+              variants={heroContainerVariants}
+              initial="hidden"
+              animate="visible"
+            >
+              <motion.div className="avatar-shell" variants={heroItemVariants}>
+                <motion.div
+                  className="avatar-levitate"
+                  animate={{ y: [0, -5, 0] }}
+                  transition={{
+                    duration: 5.5,
+                    repeat: Infinity,
+                    ease: "easeInOut",
                   }}
                 >
-                  <PenLine size={15} />
-                  <span>ฝากรีวิว</span>
-                </button>
-              )}
-            </div>
-
-            {/* Search & Filter Controls */}
-            <div className="reviews-controls">
-              <label className="search-box">
-                <Search size={16} className="search-icon" aria-hidden="true" />
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => {
-                    setSearchQuery(e.target.value);
-                    setShowAllReviews(false);
-                  }}
-                  placeholder="ค้นหารีวิว ชื่อลูกค้า หรือเกม..."
-                  aria-label="ค้นหารีวิว"
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    className="search-clear"
-                    onClick={() => setSearchQuery("")}
-                    aria-label="ล้างคำค้นหา"
+                  <span className="avatar-ambient-halo" aria-hidden="true" />
+                  <div className="avatar-ring">
+                    <span className="avatar-ring-beam" aria-hidden="true" />
+                    <div className="avatar-ring-core">
+                      {settings.logo_url ? (
+                        <img
+                          src={settings.logo_url}
+                          alt={storeName}
+                          className="avatar-img"
+                        />
+                      ) : (
+                        <div className="avatar-fallback" aria-hidden="true">
+                          {storeName.slice(0, 2).toUpperCase()}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  <motion.span
+                    className="verified-avatar-badge"
+                    title={siteConfig.verifiedLabel}
+                    aria-label={siteConfig.verifiedLabel}
+                    initial={{ scale: 0.5, rotate: -20, opacity: 0 }}
+                    animate={{ scale: 1, rotate: 0, opacity: 1 }}
+                    transition={{
+                      type: "spring",
+                      stiffness: 380,
+                      damping: 20,
+                      delay: 0.25,
+                    }}
                   >
-                    <X size={14} />
-                  </button>
-                )}
-              </label>
+                    <BadgeCheck size={18} strokeWidth={2.4} />
+                  </motion.span>
+                </motion.div>
+              </motion.div>
 
-              {(gameFilters.length > 0 || proofCount > 0) && (
-                <div className="filter-pills" role="tablist" aria-label="ตัวกรองรีวิว">
-                  <button
+              <motion.div
+                className="profile-identity"
+                variants={heroItemVariants}
+              >
+                <div className="store-name-row">
+                  <h1 className="store-name">{storeName}</h1>
+                  <span className="verified-tag">
+                    <ShieldCheck size={13} />
+                    <span>{siteConfig.verifiedLabel}</span>
+                  </span>
+                </div>
+                <p className="store-tagline">{tagline}</p>
+              </motion.div>
+
+              <motion.div
+                className="trust-pills"
+                aria-label="สถิติความน่าเชื่อถือ"
+                variants={heroItemVariants}
+              >
+                <motion.div
+                  className="trust-pill"
+                  whileHover={{ y: -2, scale: 1.02 }}
+                  transition={{ type: "spring", stiffness: 420, damping: 24 }}
+                >
+                  <ShieldCheck size={14} className="trust-pill-icon accent" />
+                  <strong>
+                    {publishedReviews.length.toLocaleString("th-TH")}
+                  </strong>
+                  <span>รีวิวเครดิตยืนยันแล้ว</span>
+                </motion.div>
+
+                <motion.div
+                  className="trust-pill"
+                  whileHover={{ y: -2, scale: 1.02 }}
+                  transition={{ type: "spring", stiffness: 420, damping: 24 }}
+                >
+                  <Star
+                    size={14}
+                    className="trust-pill-icon star"
+                    fill="currentColor"
+                  />
+                  <strong>{averageRating} ★</strong>
+                  <span>Rating</span>
+                </motion.div>
+
+                <motion.div
+                  className={`trust-pill status ${settings.is_open ? "is-open" : "is-closed"}`}
+                  whileHover={{ y: -2, scale: 1.02 }}
+                  transition={{ type: "spring", stiffness: 420, damping: 24 }}
+                >
+                  <span className="status-indicator" aria-hidden="true" />
+                  <span>
+                    {settings.is_open ? "เปิดให้บริการ" : "ปิดชั่วคราว"}
+                  </span>
+                </motion.div>
+              </motion.div>
+
+              {settings.theme?.shopDetails?.trim() && (
+                <motion.div
+                  className="store-announcement glass-panel"
+                  variants={heroItemVariants}
+                >
+                  <p>{settings.theme.shopDetails}</p>
+                </motion.div>
+              )}
+            </motion.header>
+
+            {/* 2. Contact Channels Section */}
+            <ContactHub contacts={displayContacts} />
+
+            {/* 3. Reviews & Credits Gallery */}
+            <section
+              className="reviews-section"
+              id="reviews"
+              aria-label="รีวิวและเครดิตจากลูกค้า"
+            >
+              <motion.div
+                className="reviews-header"
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.3 }}
+                transition={{ type: "spring", stiffness: 260, damping: 26 }}
+              >
+                <div>
+                  <p className="eyebrow">VERIFIED CREDITS &amp; REVIEWS</p>
+                  <h2>
+                    รีวิว &amp; เครดิตจากลูกค้า
+                    <span className="reviews-total-badge">
+                      {publishedReviews.length}
+                    </span>
+                  </h2>
+                </div>
+
+                {supabaseReady && (
+                  <motion.button
                     type="button"
-                    className={`filter-pill ${selectedFilter === "all" ? "active" : ""}`}
+                    className="btn-glass write-review-btn"
+                    whileHover={{ y: -2 }}
+                    whileTap={{ scale: 0.96 }}
+                    transition={{ type: "spring", stiffness: 420, damping: 26 }}
                     onClick={() => {
-                      setSelectedFilter("all");
+                      setReviewMessage("");
+                      setSubmitModalOpen(true);
+                    }}
+                  >
+                    <PenLine size={15} />
+                    <span>ฝากรีวิว</span>
+                  </motion.button>
+                )}
+              </motion.div>
+
+              {/* Search & Filter Controls */}
+              <div className="reviews-controls">
+                <label className="search-box">
+                  <Search
+                    size={16}
+                    className="search-icon"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
                       setShowAllReviews(false);
                     }}
-                  >
-                    ทั้งหมด ({publishedReviews.length})
-                  </button>
-
-                  {proofCount > 0 && (
+                    placeholder="ค้นหารีวิว ชื่อลูกค้า หรือเกม..."
+                    aria-label="ค้นหารีวิว"
+                  />
+                  {searchQuery && (
                     <button
                       type="button"
-                      className={`filter-pill ${selectedFilter === "with-proof" ? "active" : ""}`}
-                      onClick={() => {
-                        setSelectedFilter("with-proof");
-                        setShowAllReviews(false);
-                      }}
+                      className="search-clear"
+                      onClick={() => setSearchQuery("")}
+                      aria-label="ล้างคำค้นหา"
                     >
-                      <ImageIcon size={13} />
-                      <span>มีรูปสลิป ({proofCount})</span>
+                      <X size={14} />
                     </button>
                   )}
+                </label>
 
-                  {gameFilters.map((game) => (
-                    <button
-                      key={game}
-                      type="button"
-                      className={`filter-pill ${selectedFilter === game ? "active" : ""}`}
-                      onClick={() => {
-                        setSelectedFilter(game);
-                        setShowAllReviews(false);
-                      }}
-                    >
-                      {game}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Responsive Masonry / 2-3 Column Grid */}
-            {visibleReviews.length > 0 ? (
-              <>
-                <div className="reviews-masonry">
-                  {visibleReviews.map((review) => (
-                    <ReviewCard
-                      key={review.id}
-                      review={review}
-                      onOpenLightbox={setLightboxReview}
-                    />
-                  ))}
-                </div>
-
-                {filteredReviews.length > 12 && (
-                  <div className="reviews-more-wrap">
-                    <button
-                      type="button"
-                      className="btn-glass"
-                      onClick={() => setShowAllReviews((prev) => !prev)}
-                    >
-                      {showAllReviews
-                        ? "แสดงน้อยลง"
-                        : `ดูรีวิวทั้งหมด (${filteredReviews.length})`}
-                    </button>
+                {filterItems.length > 1 && (
+                  <div
+                    className="filter-pills"
+                    role="tablist"
+                    aria-label="ตัวกรองรีวิว"
+                  >
+                    {filterItems.map((item) => {
+                      const active = selectedFilter === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          className={`filter-pill ${active ? "active" : ""}`}
+                          onClick={() => {
+                            setSelectedFilter(item.id);
+                            setShowAllReviews(false);
+                          }}
+                        >
+                          {active && (
+                            <motion.span
+                              layoutId="reviewFilterPill"
+                              className="filter-pill-bg"
+                              transition={{
+                                type: "spring",
+                                stiffness: 420,
+                                damping: 32,
+                              }}
+                            />
+                          )}
+                          <span className="filter-pill-content">
+                            {item.icon === "image" && <ImageIcon size={13} />}
+                            <span>{item.label}</span>
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
-              </>
-            ) : (
-              <div className="glass-empty reviews-empty">
-                <ShieldCheck size={28} className="empty-icon" />
-                <h3>
-                  {searchQuery || selectedFilter !== "all"
-                    ? "ไม่พบรีวิวที่ตรงกับเงื่อนไข"
-                    : "ยังไม่มีรีวิวที่เผยแพร่ในขณะนี้"}
-                </h3>
-                <p>
-                  {searchQuery || selectedFilter !== "all"
-                    ? "ลองเปลี่ยนคำค้นหาหรือเลือกดูรีวิวทั้งหมด"
-                    : "ลูกค้าสามารถกดปุ่มฝากรีวิวด้านบน หรือแอดมินสามารถอัปโหลดเครดิตได้จากระบบหลังบ้าน"}
-                </p>
-                {(searchQuery || selectedFilter !== "all") && (
-                  <button
-                    type="button"
-                    className="btn-glass"
-                    onClick={() => {
-                      setSearchQuery("");
-                      setSelectedFilter("all");
-                    }}
-                  >
-                    แสดงรีวิวทั้งหมด
-                  </button>
-                )}
               </div>
-            )}
-          </section>
 
-          {/* 4. Minimal Footer */}
-          <footer className="hub-footer">
-            <p className="footer-copy">
-              © {currentYear} {storeName}. All rights reserved.
-            </p>
-            <a
-              href="/admin"
-              className="footer-admin-link"
-              onClick={(e) => {
-                e.preventDefault();
-                navigate(session ? "admin" : "login");
-              }}
-            >
-              <LockKeyhole size={12} />
-              <span>Admin Login</span>
-            </a>
-          </footer>
-        </div>
-      )}
+              {/* Responsive Masonry / 2-3 Column Grid */}
+              {visibleReviews.length > 0 ? (
+                <>
+                  <div className="reviews-masonry">
+                    {visibleReviews.map((review, idx) => (
+                      <ReviewCard
+                        key={review.id}
+                        review={review}
+                        index={idx}
+                        onOpenLightbox={setLightboxReview}
+                      />
+                    ))}
+                  </div>
 
-      {page === "login" && (
-        <LoginView
-          storeName={storeName}
-          supabaseReady={supabaseReady}
-          loading={loading}
-          notice={notice}
-          onSignIn={handleSignIn}
-          onBack={() => navigate("home")}
-        />
-      )}
+                  {filteredReviews.length > 12 && (
+                    <div className="reviews-more-wrap">
+                      <motion.button
+                        type="button"
+                        className="btn-glass"
+                        whileHover={{ y: -2 }}
+                        whileTap={{ scale: 0.97 }}
+                        onClick={() => setShowAllReviews((prev) => !prev)}
+                      >
+                        {showAllReviews
+                          ? "แสดงน้อยลง"
+                          : `ดูรีวิวทั้งหมด (${filteredReviews.length})`}
+                      </motion.button>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <motion.div
+                  className="glass-empty reviews-empty"
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.25 }}
+                >
+                  <ShieldCheck size={28} className="empty-icon" />
+                  <h3>
+                    {searchQuery || selectedFilter !== "all"
+                      ? "ไม่พบรีวิวที่ตรงกับเงื่อนไข"
+                      : "ยังไม่มีรีวิวที่เผยแพร่ในขณะนี้"}
+                  </h3>
+                  <p>
+                    {searchQuery || selectedFilter !== "all"
+                      ? "ลองเปลี่ยนคำค้นหาหรือเลือกดูรีวิวทั้งหมด"
+                      : "ลูกค้าสามารถกดปุ่มฝากรีวิวด้านบน หรือแอดมินสามารถอัปโหลดเครดิตได้จากระบบหลังบ้าน"}
+                  </p>
+                  {(searchQuery || selectedFilter !== "all") && (
+                    <motion.button
+                      type="button"
+                      className="btn-glass"
+                      whileTap={{ scale: 0.97 }}
+                      onClick={() => {
+                        setSearchQuery("");
+                        setSelectedFilter("all");
+                      }}
+                    >
+                      แสดงรีวิวทั้งหมด
+                    </motion.button>
+                  )}
+                </motion.div>
+              )}
+            </section>
 
-      {page === "admin" &&
-        (session ? (
-          <AdminDashboard
-            storeName={storeName}
-            reviews={reviews}
-            contacts={contacts}
-            settings={settings}
-            setSettings={setSettings}
-            activeThemeStyle={activeThemeStyle}
-            activeAccentColor={activeAccentColor}
-            loading={loading}
-            notice={notice}
-            onCreateAdminReview={handleCreateAdminReview}
-            onModerateReview={handleModerateReview}
-            onDeleteReview={handleDeleteReview}
-            onSaveContact={handleSaveContact}
-            onDeleteContact={handleDeleteContact}
-            onToggleShop={handleToggleShop}
-            onSaveSettings={handleSaveSettings}
-            onSaveTheme={handleSaveTheme}
-            onOpenLightbox={setLightboxReview}
-            onSignOut={handleSignOut}
-            onBackHome={() => navigate("home")}
-          />
-        ) : (
+            {/* 4. Minimal Footer */}
+            <footer className="hub-footer">
+              <p className="footer-copy">
+                © {currentYear} {storeName}. All rights reserved.
+              </p>
+              <a
+                href="/admin"
+                className="footer-admin-link"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate(session ? "admin" : "login");
+                }}
+              >
+                <LockKeyhole size={12} />
+                <span>Admin Login</span>
+              </a>
+            </footer>
+          </div>
+        )}
+
+        {page === "login" && (
           <LoginView
             storeName={storeName}
             supabaseReady={supabaseReady}
@@ -727,22 +821,58 @@ export default function App() {
             onSignIn={handleSignIn}
             onBack={() => navigate("home")}
           />
-        ))}
+        )}
 
-      {/* Full-Screen Proof Image Lightbox Modal */}
-      <LightboxModal
-        review={lightboxReview}
-        onClose={() => setLightboxReview(null)}
-      />
+        {page === "admin" &&
+          (session ? (
+            <AdminDashboard
+              storeName={storeName}
+              reviews={reviews}
+              contacts={contacts}
+              settings={settings}
+              setSettings={setSettings}
+              activeThemeStyle={activeThemeStyle}
+              activeAccentColor={activeAccentColor}
+              loading={loading}
+              notice={notice}
+              onCreateAdminReview={handleCreateAdminReview}
+              onModerateReview={handleModerateReview}
+              onDeleteReview={handleDeleteReview}
+              onSaveContact={handleSaveContact}
+              onDeleteContact={handleDeleteContact}
+              onToggleShop={handleToggleShop}
+              onSaveSettings={handleSaveSettings}
+              onSaveTheme={handleSaveTheme}
+              onOpenLightbox={setLightboxReview}
+              onSignOut={handleSignOut}
+              onBackHome={() => navigate("home")}
+            />
+          ) : (
+            <LoginView
+              storeName={storeName}
+              supabaseReady={supabaseReady}
+              loading={loading}
+              notice={notice}
+              onSignIn={handleSignIn}
+              onBack={() => navigate("home")}
+            />
+          ))}
 
-      {/* Customer Review Submission Modal */}
-      <ReviewSubmitModal
-        open={submitModalOpen}
-        onClose={() => setSubmitModalOpen(false)}
-        onSubmit={handleSubmitCustomerReview}
-        loading={loading}
-        message={reviewMessage}
-      />
-    </div>
+        {/* Full-Screen Proof Image Lightbox Modal */}
+        <LightboxModal
+          review={lightboxReview}
+          onClose={() => setLightboxReview(null)}
+        />
+
+        {/* Customer Review Submission Modal */}
+        <ReviewSubmitModal
+          open={submitModalOpen}
+          onClose={() => setSubmitModalOpen(false)}
+          onSubmit={handleSubmitCustomerReview}
+          loading={loading}
+          message={reviewMessage}
+        />
+      </div>
+    </MotionConfig>
   );
 }

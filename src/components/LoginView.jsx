@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { motion } from "framer-motion";
 import { ArrowLeft, LockKeyhole, ShieldCheck } from "lucide-react";
 
 export function LoginView({
@@ -22,7 +23,12 @@ export function LoginView({
 
   return (
     <main className="auth-shell">
-      <div className="auth-card glass-panel">
+      <motion.div
+        className="auth-card glass-panel"
+        initial={{ opacity: 0, y: 20, scale: 0.96 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ type: "spring", stiffness: 280, damping: 25 }}
+      >
         <div className="auth-badge">
           <LockKeyhole size={22} />
         </div>
@@ -68,9 +74,14 @@ export function LoginView({
               />
             </label>
 
-            <button type="submit" className="btn-accent" disabled={loading}>
+            <motion.button
+              type="submit"
+              className="btn-accent"
+              whileTap={{ scale: 0.97 }}
+              disabled={loading}
+            >
               {loading ? "กำลังตรวจสอบ..." : "เข้าสู่ระบบ"}
-            </button>
+            </motion.button>
 
             {notice && <p className="form-feedback error">{notice}</p>}
           </form>
@@ -80,7 +91,7 @@ export function LoginView({
           <ArrowLeft size={15} />
           <span>กลับหน้าร้านค้า</span>
         </button>
-      </div>
+      </motion.div>
     </main>
   );
 }

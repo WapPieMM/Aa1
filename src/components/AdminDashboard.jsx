@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { motion } from "framer-motion";
 import {
   ArrowLeft,
   Check,
@@ -138,11 +139,20 @@ export function AdminDashboard({
           className={`admin-tab ${activeTab === "reviews" ? "active" : ""}`}
           onClick={() => setActiveTab("reviews")}
         >
-          <MessageSquareHeart size={16} />
-          <span>จัดการรีวิว</span>
-          {pendingCount > 0 && (
-            <span className="admin-tab-badge">{pendingCount}</span>
+          {activeTab === "reviews" && (
+            <motion.span
+              layoutId="adminTabBg"
+              className="admin-tab-bg"
+              transition={{ type: "spring", stiffness: 420, damping: 32 }}
+            />
           )}
+          <span className="admin-tab-inner">
+            <MessageSquareHeart size={16} />
+            <span>จัดการรีวิว</span>
+            {pendingCount > 0 && (
+              <span className="admin-tab-badge">{pendingCount}</span>
+            )}
+          </span>
         </button>
 
         <button
@@ -150,9 +160,18 @@ export function AdminDashboard({
           className={`admin-tab ${activeTab === "contacts" ? "active" : ""}`}
           onClick={() => setActiveTab("contacts")}
         >
-          <Link2 size={16} />
-          <span>ช่องทางติดต่อ</span>
-          <span className="admin-tab-count">{contacts.length}</span>
+          {activeTab === "contacts" && (
+            <motion.span
+              layoutId="adminTabBg"
+              className="admin-tab-bg"
+              transition={{ type: "spring", stiffness: 420, damping: 32 }}
+            />
+          )}
+          <span className="admin-tab-inner">
+            <Link2 size={16} />
+            <span>ช่องทางติดต่อ</span>
+            <span className="admin-tab-count">{contacts.length}</span>
+          </span>
         </button>
 
         <button
@@ -160,8 +179,17 @@ export function AdminDashboard({
           className={`admin-tab ${activeTab === "settings" ? "active" : ""}`}
           onClick={() => setActiveTab("settings")}
         >
-          <Settings size={16} />
-          <span>ตั้งค่าร้าน & ธีม</span>
+          {activeTab === "settings" && (
+            <motion.span
+              layoutId="adminTabBg"
+              className="admin-tab-bg"
+              transition={{ type: "spring", stiffness: 420, damping: 32 }}
+            />
+          )}
+          <span className="admin-tab-inner">
+            <Settings size={16} />
+            <span>ตั้งค่าร้าน & ธีม</span>
+          </span>
         </button>
       </nav>
 
