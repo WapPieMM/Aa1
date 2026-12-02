@@ -1,37 +1,748 @@
 import React, { useEffect, useMemo, useState } from "react";
+import {
+  BadgeCheck,
+  Image as ImageIcon,
+  LockKeyhole,
+  PenLine,
+  Search,
+  ShieldCheck,
+  Star,
+  X,
+} from "lucide-react";
 import { supabase, supabaseReady } from "./supabase";
-import { Instagram, Facebook, MessageCircle, LockKeyhole, Trash2, LogOut, Settings, Star, Sparkles, Send, Check, EyeOff, Heart, Pencil } from "lucide-react";
-const emptyReview={customer_name:"",rating:5,review_text:""}, emptyContact={name:"LINE",url:""}, defaults={shop_name:"fourkub",tagline:"a little angelic corner made with love ♡",logo_url:"",cover_url:"",is_open:true,theme:{background:"#76517f",primary:"#d98fc7",accent:"#9d8bd2",text:"#554a69",surface:"#ffffff",font:"Manrope",radius:"24",decorations:true,statusBar:"#76517f",shopDetails:""}};
-function Stars({value=5,interactive=false,onChange}){return <div className={"stars "+(interactive?"interactive":"")}>{[1,2,3,4,5].map(n=><button key={n} type="button" disabled={!interactive} onClick={()=>onChange?.(n)} className={n<=value?"active":""} aria-label={n+" stars"}><Star size={interactive?25:15} fill={n<=value?"currentColor":"none"}/></button>)}</div>}
-function ContactIcon({name}){const n=name.toLowerCase();return n.includes("instagram")?<Instagram/>:n.includes("facebook")?<Facebook/>:<MessageCircle/>}
-export default function App(){
- const [page,setPage]=useState("home"),[session,setSession]=useState(null),[reviews,setReviews]=useState([]),[contacts,setContacts]=useState([]),[settings,setSettings]=useState(defaults),[loading,setLoading]=useState(false),[notice,setNotice]=useState(""),[loginName,setLoginName]=useState(""),[password,setPassword]=useState(""),[review,setReview]=useState(emptyReview),[reviewFile,setReviewFile]=useState(null),[reviewMessage,setReviewMessage]=useState(""),[contact,setContact]=useState(emptyContact),[editingContact,setEditingContact]=useState(null),[showAll,setShowAll]=useState(false);
- useEffect(()=>{if(!supabaseReady)return;supabase.auth.getSession().then(({data})=>setSession(data.session));const {data:l}=supabase.auth.onAuthStateChange((_e,s)=>setSession(s));return()=>l.subscription.unsubscribe()},[]);
- useEffect(()=>{loadData()},[session]);
- async function loadData(){if(!supabaseReady)return;const [{data:r},{data:c},{data:s}]=await Promise.all([supabase.from("reviews").select("*").order("created_at",{ascending:false}),supabase.from("contacts").select("*").order("sort_order"),supabase.from("site_settings").select("*").eq("id",1).maybeSingle()]);setReviews(r||[]);setContacts(c||[]);if(s)setSettings({...defaults,...s,theme:{...defaults.theme,...(s.theme||{})}})}
- async function upload(file,bucket,folder){if(!file)return "";if(!file.type.startsWith("image/")||file.size>5242880)throw Error("กรุณาเลือกไฟล์รูปภาพไม่เกิน 5 MB");const path=folder+"/"+Date.now()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"-");const {error}=await supabase.storage.from(bucket).upload(path,file);if(error)throw error;return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl}
- async function submitReview(e){e.preventDefault();setLoading(true);setReviewMessage("");try{const image_url=reviewFile?await upload(reviewFile,"review-images","customer"):null;const {error}=await supabase.from("reviews").insert({customer_name:review.customer_name.trim()||"Anonymous",rating:review.rating,review_text:review.review_text.trim(),image_url,published:false});if(error)throw error;setReview(emptyReview);setReviewFile(null);e.target.reset();setReviewMessage("ส่งรีวิวแล้วค่ะ ♡ รีวิวจะแสดงหลังเจ้าของร้านอนุมัติ")}catch(err){setReviewMessage(err.message||"ส่งรีวิวไม่สำเร็จ")}setLoading(false)}
- async function signIn(e){e.preventDefault();setNotice("");const email=loginName.trim().toLowerCase();if(!email)return setNotice("กรุณากรอกอีเมล");setLoading(true);const {error}=await supabase.auth.signInWithPassword({email,password});setLoading(false);if(error)setNotice("เข้าสู่ระบบไม่สำเร็จ กรุณาตรวจสอบอีเมลและรหัสผ่าน");else{setPassword("");setPage("admin")}}
- async function moderate(id,published){const {error}=await supabase.from("reviews").update({published}).eq("id",id);setNotice(error?error.message:(published?"อนุมัติรีวิวแล้ว":"ซ่อนรีวิวแล้ว"));await loadData()}
- async function deleteReview(id){if(!confirm("ต้องการลบรีวิวนี้ใช่ไหม?"))return;const {error}=await supabase.from("reviews").delete().eq("id",id);setNotice(error?error.message:"ลบรีวิวแล้ว");await loadData()}
- async function saveContact(e){e.preventDefault();setLoading(true);const result=editingContact?await supabase.from("contacts").update(contact).eq("id",editingContact):await supabase.from("contacts").insert({...contact,sort_order:contacts.length});setNotice(result.error?result.error.message:"บันทึกช่องทางติดต่อแล้ว");if(!result.error){setContact(emptyContact);setEditingContact(null);await loadData()}setLoading(false)}
- async function removeContact(id){if(!confirm("ต้องการลบช่องทางติดต่อนี้ใช่ไหม?"))return;const {error}=await supabase.from("contacts").delete().eq("id",id);setNotice(error?error.message:"ลบช่องทางติดต่อแล้ว");await loadData()}
- async function saveSettings(e){e.preventDefault();setLoading(true);try{const next={...settings,id:1};if(next.logo_file){next.logo_url=await upload(next.logo_file,"shop-images","admin");next.logo_is_png=next.logo_file.type==="image/png";}delete next.logo_file;const {logo_is_png,...settingsToSave}=next;const {error}=await supabase.from("site_settings").upsert(settingsToSave);if(error)throw error;setSettings(next);setNotice("บันทึกข้อมูลเว็บไซต์แล้ว")}catch(err){setNotice(err.message||"บันทึกไม่สำเร็จ")}setLoading(false)}
- async function toggleShop(){const next=!settings.is_open;const {error}=await supabase.from("site_settings").upsert({...settings,id:1,is_open:next});if(error){setNotice(error.message);return}setSettings(v=>({...v,is_open:next}));setNotice(next?"เปิดร้านแล้ว ♡":"ปิดร้านแล้ว")}
- async function signOut(){await supabase.auth.signOut();setPage("home")}
- const theme={...defaults.theme,...(settings.theme||{})};const updateTheme=(key,value)=>setSettings(v=>({...v,theme:{...defaults.theme,...(v.theme||{}),[key]:value}}));const themeStyle={"--theme-bg":theme.background,"--theme-status-bar":theme.statusBar||"#76517f",backgroundImage:theme.background.toLowerCase()==="#76517f"?"linear-gradient(180deg,#76517f 0%,#a76c9e 35%,#d88bb9 72%,#f6c2df 100%)":"none","--theme-primary":theme.primary,"--theme-accent":theme.accent,"--theme-text":theme.text,"--theme-surface":theme.surface,"--theme-radius":theme.radius+"px","--theme-font":theme.font};const published=useMemo(()=>reviews.filter(r=>r.published),[reviews]),average=published.length?(published.reduce((a,r)=>a+r.rating,0)/published.length).toFixed(1):"—",shown=showAll?published:published.slice(0,6);
- if(!supabaseReady)return <main className="setup-screen"><section className="glass-card setup-card"><div className="angel-mark">✧</div><h1>fourkub ♡</h1><h2>เชื่อมต่อ Supabase ก่อนเริ่มใช้งาน</h2><p>คัดลอก .env.example เป็น .env แล้วกรอก Project URL และ anon key จากนั้นรัน npm install และ npm run dev</p><p>อ่านคู่มือเพิ่มเติมใน README.md</p></section></main>;
- return <div className={"app-shell "+(theme.decorations?"":"no-theme-decor")} style={themeStyle}><div className="sky-decor" aria-hidden="true"><span className="sky-star s1">★</span><span className="sky-star s2">✦</span><span className="sky-star s3">★</span><span className="sky-star s4">✧</span><span className="sky-star s5">★</span><span className="sky-star s6">✦</span><span className="sky-star s7">★</span><span className="sky-star s8">✧</span><span className="sky-star s9">★</span><span className="sky-star s10">✦</span><span className="sky-cloud cloud-left"></span><span className="sky-cloud cloud-right"></span></div>{page==="home"&&<div className={"shop-status top-shop-status "+(settings.is_open?"open":"closed")}><span className="status-dot"/><b>{settings.is_open?"OPEN":"CLOSED"}</b><span>{settings.is_open?"ตอนนี้ร้านเปิดให้บริการค่ะ ♡":"ขณะนี้ร้านปิดให้บริการชั่วคราว แล้วพบกันใหม่นะคะ ♡"}</span></div>}<header className="topbar"><button className="brand" onClick={()=>setPage("home")}>୨୧ fourkub ♡</button><nav><a href="#reviews" onClick={()=>setPage("home")}>รีวิว</a><a href="#contact" onClick={()=>setPage("home")}>ติดต่อ</a><button className="admin-entry" onClick={()=>setPage(session?"admin":"login")} aria-label="หลังบ้าน"><LockKeyhole size={16}/></button></nav></header>
- {page==="home"&&<main className="public-page"><section className="hero"><span className="float f1">✧</span><span className="float f2">♡</span><span className="float f3">✦</span>{settings.logo_url?<img className={"shop-logo"+((settings.logo_is_png||/\\.png(?:[?#]|$)/i.test(settings.logo_url))?" png-logo":"")} src={settings.logo_url} alt="fourkub"/>:<div className="shop-logo placeholder">୨୧</div>}<p className="eyebrow">✧ WELCOME TO MY LITTLE ANGEL SPACE ✧</p><h1 className="hero-brand-title"><span className="brand-wing left" aria-hidden="true">🪽</span><span className="brand-word">Fourkub <span>♡</span></span><span className="brand-wing right" aria-hidden="true">🪽</span></h1><p className="tagline">{settings.tagline}</p></section>{settings.theme?.shopDetails?.trim()&&<section className="shop-details-card" aria-label="รายละเอียดร้านค้า"><p className="shop-details-label">୨୧ รายละเอียดร้านค้า</p><p className="shop-details-text">{settings.theme.shopDetails}</p></section>}
- <section className="section" id="contact"><div className="section-heading"><div><p className="eyebrow">LET'S KEEP IN TOUCH</p><h2>ช่องทางติดต่อ <span>✧</span></h2></div><span className="flower">✿</span></div><div className="contact-grid">{contacts.length?contacts.map(c=><a className="contact-card" key={c.id} href={c.url} target="_blank" rel="noreferrer"><span className="contact-icon"><ContactIcon name={c.name}/></span><span><b>{c.name}</b><small>ติดต่อผ่าน {c.name}</small></span><i aria-hidden="true">💌</i></a>):<p className="empty">ช่องทางติดต่อจะแสดงที่นี่เร็ว ๆ นี้ ♡</p>}</div><p className="contact-note">มีคำถามเพิ่มเติม ทักมาคุยกันได้เลยนะคะ ♡</p></section>
- 
- <section className="section" id="reviews"><div className="section-heading"><div><p className="eyebrow">KIND WORDS FROM YOU</p><h2>รีวิวจากลูกค้า <span>♡</span></h2></div><div className="review-count"><b>{published.length}</b><small>REVIEWS</small></div></div><div className="stats"><div><Sparkles/><b>{published.length}</b><small>รีวิวทั้งหมด</small></div><div><Star/><b>{average}</b><small>คะแนนเฉลี่ย</small></div><div><b>♡</b><small>ขอบคุณที่ไว้ใจ</small></div></div><div className="review-grid">{shown.length?shown.map(r=><article className="review-card" key={r.id}><div className="review-top"><span>♡</span><time>{new Date(r.created_at).toLocaleDateString("th-TH",{year:"numeric",month:"short",day:"numeric"})}</time></div><Stars value={r.rating}/><p>{r.review_text}</p>{r.image_url&&<a href={r.image_url} target="_blank" rel="noreferrer"><img className="review-photo" src={r.image_url} alt="ภาพประกอบรีวิว" loading="lazy"/></a>}<small className="review-author">— {r.customer_name||"Anonymous"}</small></article>):<div className="empty"><span>♡</span><h3>ยังไม่มีรีวิวในตอนนี้</h3><p>มาเป็นคนแรกที่ฝากความประทับใจให้เรานะคะ</p></div>}</div>{published.length>6&&<button className="more" onClick={()=>setShowAll(v=>!v)}>{showAll?"แสดงน้อยลง":"ดูรีวิวเพิ่มเติม"} ♡</button>}</section>
- <section className="section form-section" id="add-review"><div className="review-form-card"><div className="form-bow">୨୧</div><p className="eyebrow">YOUR KIND WORDS MATTER</p><h2>ฝากรีวิวให้เราหน่อยนะคะ ♡</h2><p className="form-intro">ทุกข้อความมีความหมาย ขอบคุณที่แวะมาแบ่งปันความประทับใจค่ะ</p><form onSubmit={submitReview}><label>ชื่อที่ต้องการให้แสดง <small>(ไม่ใส่ก็ได้)</small><input maxLength="60" value={review.customer_name} onChange={e=>setReview({...review,customer_name:e.target.value})} placeholder="Anonymous"/></label><fieldset><legend>ให้คะแนนความประทับใจ</legend><Stars value={review.rating} interactive onChange={rating=>setReview({...review,rating})}/></fieldset><label>ข้อความรีวิว<textarea required maxLength="1000" rows="4" value={review.review_text} onChange={e=>setReview({...review,review_text:e.target.value})} placeholder="เขียนความประทับใจของคุณ..."/></label><label>แนบรูปภาพ <small>(ไม่บังคับ · JPG / PNG / WEBP / GIF ไม่เกิน 5 MB)</small><input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={e=>setReviewFile(e.target.files?.[0]||null)}/></label><button className="primary" disabled={loading}><Send size={16}/>{loading?"กำลังส่งรีวิว...":"ส่งรีวิวให้ร้านตรวจสอบ ♡"}</button>{reviewMessage&&<p className="message">{reviewMessage}</p>}</form></div></section>
- <footer><span>୨୧</span><b>{settings.shop_name||"fourkub"} ♡</b><small>made with love, under the same sky ✧</small><button onClick={()=>setPage(session?"admin":"login")}>OWNER LOGIN</button></footer><nav className="floating-nav" aria-label="เมนูลัด"><a href="#reviews"><Star size={17}/> รีวิว</a><a href="#contact"><MessageCircle size={17}/> ติดต่อ</a><a href="#add-review"><Pencil size={17}/> เพิ่มรีวิว</a></nav></main>}
- {page==="login"&&<main className="admin-page login-page"><form className="glass-card login-card" onSubmit={signIn}><div className="angel-mark">✧</div><p className="eyebrow">OWNER ONLY</p><h1>Welcome back ♡</h1><p>เข้าสู่ระบบจัดการเว็บไซต์ fourkub</p><label>อีเมล<input type="email" value={loginName} onChange={e=>setLoginName(e.target.value)} autoComplete="username" required/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password"/></label><button className="primary" disabled={loading}>{loading?"กำลังเข้าสู่ระบบ...":"เข้าสู่ระบบ"}</button>{notice&&<p className="message">{notice}</p>}<button type="button" className="back" onClick={()=>setPage("home")}>กลับหน้าเว็บไซต์</button></form></main>}
- {page==="admin"&&(session?<main className="admin-page"><div className="admin-heading"><div><p className="eyebrow">FOURKUB ANGEL CONTROL ROOM</p><h1>จัดการเว็บไซต์ ♡</h1></div><button className="secondary" onClick={signOut}><LogOut size={15}/> ออกจากระบบ</button></div>{notice&&<p className="notice">{notice}</p>}
- <section className="admin-card shop-control-card"><div><h2>สถานะร้าน <span className={"admin-status "+(settings.is_open?"open":"closed")}>{settings.is_open?"เปิดร้าน":"ปิดร้าน"}</span></h2><p className="help">เลือกเปิดหรือปิดร้านได้ทันที สถานะจะแสดงบนหน้าเว็บไซต์ให้ลูกค้าทราบ</p></div><button type="button" className={settings.is_open?"secondary":"primary"} onClick={toggleShop}>{settings.is_open?"ปิดร้านชั่วคราว":"เปิดร้านอีกครั้ง"}</button></section><section className="admin-card shop-details-admin"><h2>୨୧ รายละเอียดร้านค้า</h2><p className="help">เพิ่มคำแนะนำร้านค้า สินค้า/บริการ หรือข้อมูลที่อยากให้ลูกค้าเห็นบนหน้าเว็บไซต์</p><label>ข้อความรายละเอียด<textarea rows="5" maxLength="1200" value={settings.theme?.shopDetails||""} onChange={e=>setSettings(v=>({...v,theme:{...v.theme,shopDetails:e.target.value}}))} placeholder="เขียนรายละเอียดร้านค้าได้ที่นี่..."/></label><button type="button" className="primary" disabled={loading} onClick={async()=>{setLoading(true);const {logo_is_png,...toSave}=settings;const {error}=await supabase.from("site_settings").upsert({...toSave,id:1});if(error)setNotice(error.message);else setNotice("บันทึกรายละเอียดร้านค้าแล้ว ♡");setLoading(false)}}>บันทึกรายละเอียดร้านค้า</button></section><section className="admin-card"><h2><Heart/> จัดการรีวิว</h2><p className="help">ตรวจสอบรีวิวที่รออนุมัติก่อนเผยแพร่บนเว็บไซต์</p>{reviews.map(r=><article className="admin-review" key={r.id}><div className="admin-review-main"><div className="review-meta"><b>{r.customer_name}</b><small>{new Date(r.created_at).toLocaleDateString("th-TH")}</small><em className={r.published?"published":"pending"}>{r.published?"เผยแพร่แล้ว":"รอตรวจสอบ"}</em></div><Stars value={r.rating}/><p>{r.review_text}</p>{r.image_url&&<a href={r.image_url} target="_blank" rel="noreferrer">ดูรูปภาพรีวิว</a>}</div><div className="admin-actions">{r.published?<button className="secondary mini" onClick={()=>moderate(r.id,false)}><EyeOff size={14}/> ซ่อน</button>:<button className="primary mini" onClick={()=>moderate(r.id,true)}><Check size={14}/> อนุมัติ</button>}<button className="danger" onClick={()=>deleteReview(r.id)}><Trash2 size={14}/></button></div></article>)}{!reviews.length&&<p className="empty">ยังไม่มีรีวิวเข้ามาค่ะ</p>}</section>
- <section className="admin-card"><h2><MessageCircle/> จัดการช่องทางติดต่อ</h2><form className="admin-form" onSubmit={saveContact}><label>ชื่อช่องทาง<input required value={contact.name} onChange={e=>setContact({...contact,name:e.target.value})} placeholder="LINE / Instagram / Facebook"/></label><label>ลิงก์ URL<input required type="url" value={contact.url} onChange={e=>setContact({...contact,url:e.target.value})} placeholder="https://..."/></label><div className="actions"><button className="primary" disabled={loading}>{editingContact?"บันทึกการแก้ไข":"เพิ่มช่องทาง"}</button>{editingContact&&<button type="button" className="secondary" onClick={()=>{setContact(emptyContact);setEditingContact(null)}}>ยกเลิก</button>}</div></form>{contacts.map(c=><div className="contact-row" key={c.id}><b>{c.name}</b><span>{c.url}</span><button className="secondary mini" onClick={()=>{setContact({name:c.name,url:c.url});setEditingContact(c.id)}}><Pencil size={13}/> แก้ไข</button><button className="danger" onClick={()=>removeContact(c.id)}><Trash2 size={14}/></button></div>)}</section>
- <section className="admin-card theme-admin-card"><h2><Sparkles/> ปรับแต่งโทนสีและธีมเว็บไซต์</h2><p className="help">เลือกชุดสีหรือปรับสี ฟอนต์ และรูปแบบการ์ดได้ทันที</p><div className="theme-presets"><button type="button" onClick={()=>setSettings(v=>({...v,theme:{...defaults.theme}}))}>♡ Pink Angel</button><button type="button" onClick={()=>setSettings(v=>({...v,theme:{...defaults.theme,...v.theme,background:"#f5f8ff",primary:"#8daee8",accent:"#8b91d8",text:"#3e4c68"}}))}>☁️ Sky Blue</button><button type="button" onClick={()=>setSettings(v=>({...v,theme:{...defaults.theme,...v.theme,background:"#fffaf1",primary:"#d9a66f",accent:"#9c8063",text:"#5e5043",font:"DM Sans",radius:"12",decorations:false}}))}>🌷 Warm Cream</button><button type="button" onClick={()=>setSettings(v=>({...v,theme:{...defaults.theme,...v.theme,background:"#f7f2ff",primary:"#ad8bd8",accent:"#8065b2",text:"#493d60"}}))}>✧ Lavender</button></div><div className="theme-background-preview" style={{backgroundColor:theme.background}}><span>ตัวอย่างสีพื้นหลัง</span><b>{theme.background.toUpperCase()}</b></div><div className="theme-background-preview theme-status-preview" style={{backgroundColor:theme.statusBar||"#76517f",color:"#fff"}}><span>ตัวอย่างแถบเมนูด้านบนสุด</span><b>{(theme.statusBar||"#76517f").toUpperCase()}</b></div><div className="theme-controls"><label>สีแถบเมนูด้านบนสุด<input type="color" value={theme.statusBar||"#76517f"} onChange={e=>updateTheme("statusBar",e.target.value)}/></label><label>สีพื้นหลัง<input type="color" value={theme.background} onChange={e=>updateTheme("background",e.target.value)}/></label><label>สีหลัก<input type="color" value={theme.primary} onChange={e=>updateTheme("primary",e.target.value)}/></label><label>สีรอง<input type="color" value={theme.accent} onChange={e=>updateTheme("accent",e.target.value)}/></label><label>สีตัวอักษร<input type="color" value={theme.text} onChange={e=>updateTheme("text",e.target.value)}/></label><label>สีพื้นการ์ด<input type="color" value={theme.surface} onChange={e=>updateTheme("surface",e.target.value)}/></label><label>ฟอนต์<select value={theme.font} onChange={e=>updateTheme("font",e.target.value)}><option>Manrope</option><option>DM Sans</option><option>Fredoka</option><option>Mali</option></select></label><label>ความโค้งการ์ด<input type="range" min="8" max="36" step="2" value={theme.radius} onChange={e=>updateTheme("radius",e.target.value)}/><small>{theme.radius}px</small></label><label className="theme-toggle"><input type="checkbox" checked={theme.decorations!==false} onChange={e=>updateTheme("decorations",e.target.checked)}/> แสดงดาวและเมฆตกแต่ง</label></div><button type="button" className="primary theme-save" disabled={loading} onClick={async()=>{setLoading(true);const {error}=await supabase.from("site_settings").upsert({...settings,id:1});if(error)setNotice(error.message);else setNotice("บันทึกสีและธีมเว็บไซต์แล้ว ♡");setLoading(false)}}>บันทึกสีและธีม</button></section><section className="admin-card"><h2><Settings/> ตั้งค่าเว็บไซต์</h2><form className="admin-form" onSubmit={saveSettings}><label>ชื่อร้าน<input value={settings.shop_name||""} onChange={e=>setSettings({...settings,shop_name:e.target.value})}/></label><label>ข้อความใต้ชื่อร้าน<input value={settings.tagline||""} onChange={e=>setSettings({...settings,tagline:e.target.value})}/></label><label>โลโก้ร้าน<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={e=>setSettings({...settings,logo_file:e.target.files?.[0]})}/></label><button className="primary" disabled={loading}>บันทึกการตั้งค่า</button></form></section><button className="back" onClick={()=>setPage("home")}>🏠 กลับหน้าเว็บไซต์</button></main>:<main className="admin-page"><section className="glass-card login-card"><h2>กรุณาเข้าสู่ระบบก่อน</h2><button className="primary" onClick={()=>setPage("login")}>ไปหน้าเข้าสู่ระบบ</button></section></main>)}
- </div>
+import { hexToRgbString, siteConfig, THEME_PRESETS } from "./config/site";
+import { ContactHub } from "./components/ContactHub";
+import { ReviewCard } from "./components/ReviewCard";
+import { LightboxModal } from "./components/LightboxModal";
+import { ReviewSubmitModal } from "./components/ReviewSubmitModal";
+import { LoginView } from "./components/LoginView";
+import { AdminDashboard } from "./components/AdminDashboard";
+
+const defaultSettings = {
+  shop_name: siteConfig.storeName,
+  tagline: siteConfig.tagline,
+  logo_url: "",
+  cover_url: "",
+  is_open: true,
+  theme: {
+    themeVersion: 2,
+    style: siteConfig.themeStyle,
+    accentColor: siteConfig.accentColor,
+    shopDetails: "",
+  },
+};
+
+function getPageFromPath(pathname) {
+  const clean = (pathname || "/").replace(/\/+$/, "") || "/";
+  if (clean === "/login") return "login";
+  if (clean === "/admin") return "admin";
+  return "home";
+}
+
+function getPathForPage(page) {
+  if (page === "login") return "/login";
+  if (page === "admin") return "/admin";
+  return "/";
+}
+
+export default function App() {
+  const [page, setPage] = useState(() =>
+    getPageFromPath(window.location.pathname)
+  );
+  const [session, setSession] = useState(null);
+  const [reviews, setReviews] = useState([]);
+  const [contacts, setContacts] = useState([]);
+  const [settings, setSettings] = useState(defaultSettings);
+  const [loading, setLoading] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [reviewMessage, setReviewMessage] = useState("");
+  const [submitModalOpen, setSubmitModalOpen] = useState(false);
+  const [lightboxReview, setLightboxReview] = useState(null);
+
+  // Gallery search & filter states
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedFilter, setSelectedFilter] = useState("all");
+  const [showAllReviews, setShowAllReviews] = useState(false);
+
+  function navigate(nextPage) {
+    setPage(nextPage);
+    setNotice("");
+    const nextPath = getPathForPage(nextPage);
+    if (window.location.pathname !== nextPath) {
+      window.history.pushState({}, "", nextPath);
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  useEffect(() => {
+    const onPopState = () => {
+      setPage(getPageFromPath(window.location.pathname));
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  // Preserve Supabase Auth session listener without altering auth mechanics
+  useEffect(() => {
+    if (!supabaseReady) return;
+    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data: listener } = supabase.auth.onAuthStateChange((_e, s) =>
+      setSession(s)
+    );
+    return () => listener.subscription.unsubscribe();
+  }, []);
+
+  // Preserve original Supabase queries for reviews, contacts, and site_settings
+  useEffect(() => {
+    loadData();
+  }, [session]);
+
+  async function loadData() {
+    if (!supabaseReady) return;
+    const [{ data: r }, { data: c }, { data: s }] = await Promise.all([
+      supabase
+        .from("reviews")
+        .select("*")
+        .order("created_at", { ascending: false }),
+      supabase.from("contacts").select("*").order("sort_order"),
+      supabase.from("site_settings").select("*").eq("id", 1).maybeSingle(),
+    ]);
+    setReviews(r || []);
+    setContacts(c || []);
+    if (s) {
+      const normalizedTagline =
+        !s.tagline || siteConfig.legacyTaglines.includes(s.tagline.trim())
+          ? siteConfig.tagline
+          : s.tagline;
+      const incomingTheme = s.theme || {};
+      const useV2Theme = incomingTheme.themeVersion === 2;
+      setSettings({
+        ...defaultSettings,
+        ...s,
+        shop_name: s.shop_name || siteConfig.storeName,
+        tagline: normalizedTagline,
+        theme: {
+          ...defaultSettings.theme,
+          ...incomingTheme,
+          style: useV2Theme
+            ? incomingTheme.style || siteConfig.themeStyle
+            : siteConfig.themeStyle,
+          accentColor: useV2Theme
+            ? incomingTheme.accentColor || siteConfig.accentColor
+            : siteConfig.accentColor,
+        },
+      });
+    }
+  }
+
+  async function upload(file, bucket, folder) {
+    if (!file) return "";
+    if (!file.type.startsWith("image/") || file.size > 5242880) {
+      throw Error("กรุณาเลือกไฟล์รูปภาพไม่เกิน 5 MB");
+    }
+    const path =
+      folder +
+      "/" +
+      Date.now() +
+      "-" +
+      file.name.replace(/[^a-zA-Z0-9._-]/g, "-");
+    const { error } = await supabase.storage.from(bucket).upload(path, file);
+    if (error) throw error;
+    return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+  }
+
+  // Customer public review submission (published: false, pending approval)
+  async function handleSubmitCustomerReview({
+    customer_name,
+    rating,
+    review_text,
+    file,
+  }) {
+    if (!supabaseReady) {
+      setReviewMessage("กรุณาเชื่อมต่อ Supabase ก่อนส่งรีวิว");
+      return false;
+    }
+    setLoading(true);
+    setReviewMessage("");
+    try {
+      const image_url = file
+        ? await upload(file, "review-images", "customer")
+        : null;
+      const { error } = await supabase.from("reviews").insert({
+        customer_name: customer_name.trim() || "Anonymous",
+        rating,
+        review_text: review_text.trim(),
+        image_url,
+        published: false,
+      });
+      if (error) throw error;
+      setReviewMessage("ส่งรีวิวเรียบร้อยแล้ว รีวิวจะแสดงหลังจากร้านตรวจสอบและอนุมัติ");
+      setLoading(false);
+      return true;
+    } catch (err) {
+      setReviewMessage(err.message || "ส่งรีวิวไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+      setLoading(false);
+      return false;
+    }
+  }
+
+  // Admin direct review & slip upload (uses existing review-images/customer RLS folder)
+  async function handleCreateAdminReview({
+    customer_name,
+    rating,
+    review_text,
+    published,
+    file,
+  }) {
+    setLoading(true);
+    setNotice("");
+    try {
+      const image_url = file
+        ? await upload(file, "review-images", "customer")
+        : null;
+      const { error } = await supabase.from("reviews").insert({
+        customer_name: customer_name.trim() || "Verified Customer",
+        rating,
+        review_text: review_text.trim(),
+        image_url,
+        published: Boolean(published),
+      });
+      if (error) throw error;
+      setNotice(
+        published
+          ? "เพิ่มและเผยแพร่รีวิวเครดิตเรียบร้อยแล้ว"
+          : "บันทึกรีวิวเป็นแบบร่างเรียบร้อยแล้ว"
+      );
+      await loadData();
+      setLoading(false);
+      return true;
+    } catch (err) {
+      setNotice(err.message || "ไม่สามารถบันทึกรีวิวได้");
+      setLoading(false);
+      return false;
+    }
+  }
+
+  async function handleSignIn(loginName, password) {
+    setNotice("");
+    const email = loginName.trim().toLowerCase();
+    if (!email) {
+      setNotice("กรุณากรอกอีเมล");
+      return false;
+    }
+    setLoading(true);
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+    setLoading(false);
+    if (error) {
+      setNotice("เข้าสู่ระบบไม่สำเร็จ กรุณาตรวจสอบอีเมลและรหัสผ่าน");
+      return false;
+    }
+    navigate("admin");
+    return true;
+  }
+
+  async function handleModerateReview(id, published) {
+    const { error } = await supabase
+      .from("reviews")
+      .update({ published })
+      .eq("id", id);
+    setNotice(
+      error ? error.message : published ? "อนุมัติเผยแพร่รีวิวแล้ว" : "ซ่อนรีวิวแล้ว"
+    );
+    await loadData();
+  }
+
+  async function handleDeleteReview(id) {
+    if (!window.confirm("ต้องการลบรีวิวนี้ใช่ไหม?")) return;
+    const { error } = await supabase.from("reviews").delete().eq("id", id);
+    setNotice(error ? error.message : "ลบรีวิวเรียบร้อยแล้ว");
+    await loadData();
+  }
+
+  async function handleSaveContact(contactData, editingId) {
+    setLoading(true);
+    const result = editingId
+      ? await supabase
+          .from("contacts")
+          .update(contactData)
+          .eq("id", editingId)
+      : await supabase
+          .from("contacts")
+          .insert({ ...contactData, sort_order: contacts.length });
+    setNotice(
+      result.error ? result.error.message : "บันทึกช่องทางติดต่อเรียบร้อยแล้ว"
+    );
+    if (!result.error) {
+      await loadData();
+    }
+    setLoading(false);
+    return !result.error;
+  }
+
+  async function handleDeleteContact(id) {
+    if (!window.confirm("ต้องการลบช่องทางติดต่อนี้ใช่ไหม?")) return;
+    const { error } = await supabase.from("contacts").delete().eq("id", id);
+    setNotice(error ? error.message : "ลบช่องทางติดต่อแล้ว");
+    await loadData();
+  }
+
+  async function handleToggleShop() {
+    const next = !settings.is_open;
+    const { logo_file, ...toSave } = settings;
+    const { error } = await supabase
+      .from("site_settings")
+      .upsert({ ...toSave, id: 1, is_open: next });
+    if (error) {
+      setNotice(error.message);
+      return;
+    }
+    setSettings((v) => ({ ...v, is_open: next }));
+    setNotice(next ? "เปลี่ยนสถานะเป็น เปิดร้าน แล้ว" : "เปลี่ยนสถานะเป็น ปิดร้านชั่วคราว แล้ว");
+  }
+
+  async function handleSaveSettings(e) {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      const next = { ...settings, id: 1 };
+      if (next.logo_file) {
+        next.logo_url = await upload(next.logo_file, "shop-images", "admin");
+      }
+      delete next.logo_file;
+      const { error } = await supabase.from("site_settings").upsert(next);
+      if (error) throw error;
+      setSettings(next);
+      setNotice("บันทึกข้อมูลร้านค้าเรียบร้อยแล้ว");
+    } catch (err) {
+      setNotice(err.message || "บันทึกข้อมูลไม่สำเร็จ");
+    }
+    setLoading(false);
+  }
+
+  async function handleSaveTheme() {
+    setLoading(true);
+    const { logo_file, ...toSave } = settings;
+    const payload = {
+      ...toSave,
+      id: 1,
+      theme: {
+        ...(toSave.theme || {}),
+        themeVersion: 2,
+        style: activeThemeStyle,
+        accentColor: activeAccentColor,
+      },
+    };
+    const { error } = await supabase.from("site_settings").upsert(payload);
+    setNotice(
+      error ? error.message : "บันทึกสไตล์ธีมและสีหลักเรียบร้อยแล้ว"
+    );
+    setLoading(false);
+  }
+
+  async function handleSignOut() {
+    await supabase.auth.signOut();
+    navigate("home");
+  }
+
+  // Resolve active store identity & theme variables
+  const storeName = settings.shop_name?.trim() || siteConfig.storeName;
+  const tagline = settings.tagline?.trim() || siteConfig.tagline;
+  const activeThemeStyle =
+    THEME_PRESETS[settings.theme?.style]?.id || siteConfig.themeStyle;
+  const activeAccentColor =
+    settings.theme?.accentColor || siteConfig.accentColor;
+  const accentRgb = hexToRgbString(activeAccentColor);
+
+  useEffect(() => {
+    document.title = `${storeName} — Verified Credits & Contact Hub`;
+  }, [storeName]);
+
+  const themeVars = {
+    "--accent": activeAccentColor,
+    "--accent-rgb": accentRgb,
+  };
+
+  // Published reviews & dynamic trust stats
+  const publishedReviews = useMemo(
+    () => reviews.filter((r) => r.published),
+    [reviews]
+  );
+
+  const averageRating = useMemo(() => {
+    if (!publishedReviews.length) return "5.0";
+    const sum = publishedReviews.reduce((acc, r) => acc + (Number(r.rating) || 5), 0);
+    return (sum / publishedReviews.length).toFixed(1);
+  }, [publishedReviews]);
+
+  const gameFilters = useMemo(() => {
+    const names = new Set();
+    publishedReviews.forEach((r) => {
+      if (r.game_name && String(r.game_name).trim()) {
+        names.add(String(r.game_name).trim());
+      }
+    });
+    return Array.from(names);
+  }, [publishedReviews]);
+
+  const proofCount = useMemo(
+    () => publishedReviews.filter((r) => Boolean(r.proof_image || r.image_url)).length,
+    [publishedReviews]
+  );
+
+  const filteredReviews = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return publishedReviews.filter((r) => {
+      if (selectedFilter === "with-proof" && !(r.proof_image || r.image_url)) {
+        return false;
+      }
+      if (
+        selectedFilter !== "all" &&
+        selectedFilter !== "with-proof" &&
+        String(r.game_name || "").trim() !== selectedFilter
+      ) {
+        return false;
+      }
+      if (!q) return true;
+      const haystack = [
+        r.customer_name || "",
+        r.review_text || "",
+        r.game_name || "",
+      ]
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [publishedReviews, searchQuery, selectedFilter]);
+
+  const visibleReviews = showAllReviews
+    ? filteredReviews
+    : filteredReviews.slice(0, 12);
+
+  const displayContacts = supabaseReady ? contacts : siteConfig.previewContacts;
+  const currentYear = new Date().getFullYear();
+
+  return (
+    <div
+      className={`hub-root theme-${activeThemeStyle}`}
+      style={themeVars}
+    >
+      <div className="ambient-glow" aria-hidden="true" />
+
+      {!supabaseReady && page === "home" && (
+        <div className="env-banner" role="status">
+          <span>
+            โหมดแสดงตัวอย่าง (ยังไม่เชื่อมต่อ Supabase — กรุณาตั้งค่า{" "}
+            <code>.env</code> เพื่อดึงรีวิวและช่องทางติดต่อจริง)
+          </span>
+        </div>
+      )}
+
+      {page === "home" && (
+        <div className="hub-container">
+          {/* 1. Profile & Trust Header */}
+          <header className="profile-header">
+            <div className="avatar-shell">
+              <div className="avatar-ring">
+                {settings.logo_url ? (
+                  <img
+                    src={settings.logo_url}
+                    alt={storeName}
+                    className="avatar-img"
+                  />
+                ) : (
+                  <div className="avatar-fallback" aria-hidden="true">
+                    {storeName.slice(0, 2).toUpperCase()}
+                  </div>
+                )}
+              </div>
+              <span
+                className="verified-avatar-badge"
+                title={siteConfig.verifiedLabel}
+                aria-label={siteConfig.verifiedLabel}
+              >
+                <BadgeCheck size={18} strokeWidth={2.4} />
+              </span>
+            </div>
+
+            <div className="profile-identity">
+              <div className="store-name-row">
+                <h1 className="store-name">{storeName}</h1>
+                <span className="verified-tag">
+                  <ShieldCheck size={13} />
+                  <span>{siteConfig.verifiedLabel}</span>
+                </span>
+              </div>
+              <p className="store-tagline">{tagline}</p>
+            </div>
+
+            <div className="trust-pills" aria-label="สถิติความน่าเชื่อถือ">
+              <div className="trust-pill">
+                <ShieldCheck size={14} className="trust-pill-icon accent" />
+                <strong>{publishedReviews.length.toLocaleString("th-TH")}</strong>
+                <span>รีวิวเครดิตยืนยันแล้ว</span>
+              </div>
+
+              <div className="trust-pill">
+                <Star size={14} className="trust-pill-icon star" fill="currentColor" />
+                <strong>{averageRating} ★</strong>
+                <span>Rating</span>
+              </div>
+
+              <div
+                className={`trust-pill status ${settings.is_open ? "is-open" : "is-closed"}`}
+              >
+                <span className="status-indicator" aria-hidden="true" />
+                <span>{settings.is_open ? "เปิดให้บริการ" : "ปิดชั่วคราว"}</span>
+              </div>
+            </div>
+
+            {settings.theme?.shopDetails?.trim() && (
+              <div className="store-announcement glass-panel">
+                <p>{settings.theme.shopDetails}</p>
+              </div>
+            )}
+          </header>
+
+          {/* 2. Contact Channels Section */}
+          <ContactHub contacts={displayContacts} />
+
+          {/* 3. Reviews & Credits Gallery */}
+          <section className="reviews-section" id="reviews" aria-label="รีวิวและเครดิตจากลูกค้า">
+            <div className="reviews-header">
+              <div>
+                <p className="eyebrow">VERIFIED CREDITS &amp; REVIEWS</p>
+                <h2>
+                  รีวิว &amp; เครดิตจากลูกค้า
+                  <span className="reviews-total-badge">
+                    {publishedReviews.length}
+                  </span>
+                </h2>
+              </div>
+
+              {supabaseReady && (
+                <button
+                  type="button"
+                  className="btn-glass write-review-btn"
+                  onClick={() => {
+                    setReviewMessage("");
+                    setSubmitModalOpen(true);
+                  }}
+                >
+                  <PenLine size={15} />
+                  <span>ฝากรีวิว</span>
+                </button>
+              )}
+            </div>
+
+            {/* Search & Filter Controls */}
+            <div className="reviews-controls">
+              <label className="search-box">
+                <Search size={16} className="search-icon" aria-hidden="true" />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setShowAllReviews(false);
+                  }}
+                  placeholder="ค้นหารีวิว ชื่อลูกค้า หรือเกม..."
+                  aria-label="ค้นหารีวิว"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    className="search-clear"
+                    onClick={() => setSearchQuery("")}
+                    aria-label="ล้างคำค้นหา"
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </label>
+
+              {(gameFilters.length > 0 || proofCount > 0) && (
+                <div className="filter-pills" role="tablist" aria-label="ตัวกรองรีวิว">
+                  <button
+                    type="button"
+                    className={`filter-pill ${selectedFilter === "all" ? "active" : ""}`}
+                    onClick={() => {
+                      setSelectedFilter("all");
+                      setShowAllReviews(false);
+                    }}
+                  >
+                    ทั้งหมด ({publishedReviews.length})
+                  </button>
+
+                  {proofCount > 0 && (
+                    <button
+                      type="button"
+                      className={`filter-pill ${selectedFilter === "with-proof" ? "active" : ""}`}
+                      onClick={() => {
+                        setSelectedFilter("with-proof");
+                        setShowAllReviews(false);
+                      }}
+                    >
+                      <ImageIcon size={13} />
+                      <span>มีรูปสลิป ({proofCount})</span>
+                    </button>
+                  )}
+
+                  {gameFilters.map((game) => (
+                    <button
+                      key={game}
+                      type="button"
+                      className={`filter-pill ${selectedFilter === game ? "active" : ""}`}
+                      onClick={() => {
+                        setSelectedFilter(game);
+                        setShowAllReviews(false);
+                      }}
+                    >
+                      {game}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Responsive Masonry / 2-3 Column Grid */}
+            {visibleReviews.length > 0 ? (
+              <>
+                <div className="reviews-masonry">
+                  {visibleReviews.map((review) => (
+                    <ReviewCard
+                      key={review.id}
+                      review={review}
+                      onOpenLightbox={setLightboxReview}
+                    />
+                  ))}
+                </div>
+
+                {filteredReviews.length > 12 && (
+                  <div className="reviews-more-wrap">
+                    <button
+                      type="button"
+                      className="btn-glass"
+                      onClick={() => setShowAllReviews((prev) => !prev)}
+                    >
+                      {showAllReviews
+                        ? "แสดงน้อยลง"
+                        : `ดูรีวิวทั้งหมด (${filteredReviews.length})`}
+                    </button>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="glass-empty reviews-empty">
+                <ShieldCheck size={28} className="empty-icon" />
+                <h3>
+                  {searchQuery || selectedFilter !== "all"
+                    ? "ไม่พบรีวิวที่ตรงกับเงื่อนไข"
+                    : "ยังไม่มีรีวิวที่เผยแพร่ในขณะนี้"}
+                </h3>
+                <p>
+                  {searchQuery || selectedFilter !== "all"
+                    ? "ลองเปลี่ยนคำค้นหาหรือเลือกดูรีวิวทั้งหมด"
+                    : "ลูกค้าสามารถกดปุ่มฝากรีวิวด้านบน หรือแอดมินสามารถอัปโหลดเครดิตได้จากระบบหลังบ้าน"}
+                </p>
+                {(searchQuery || selectedFilter !== "all") && (
+                  <button
+                    type="button"
+                    className="btn-glass"
+                    onClick={() => {
+                      setSearchQuery("");
+                      setSelectedFilter("all");
+                    }}
+                  >
+                    แสดงรีวิวทั้งหมด
+                  </button>
+                )}
+              </div>
+            )}
+          </section>
+
+          {/* 4. Minimal Footer */}
+          <footer className="hub-footer">
+            <p className="footer-copy">
+              © {currentYear} {storeName}. All rights reserved.
+            </p>
+            <a
+              href="/admin"
+              className="footer-admin-link"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate(session ? "admin" : "login");
+              }}
+            >
+              <LockKeyhole size={12} />
+              <span>Admin Login</span>
+            </a>
+          </footer>
+        </div>
+      )}
+
+      {page === "login" && (
+        <LoginView
+          storeName={storeName}
+          supabaseReady={supabaseReady}
+          loading={loading}
+          notice={notice}
+          onSignIn={handleSignIn}
+          onBack={() => navigate("home")}
+        />
+      )}
+
+      {page === "admin" &&
+        (session ? (
+          <AdminDashboard
+            storeName={storeName}
+            reviews={reviews}
+            contacts={contacts}
+            settings={settings}
+            setSettings={setSettings}
+            activeThemeStyle={activeThemeStyle}
+            activeAccentColor={activeAccentColor}
+            loading={loading}
+            notice={notice}
+            onCreateAdminReview={handleCreateAdminReview}
+            onModerateReview={handleModerateReview}
+            onDeleteReview={handleDeleteReview}
+            onSaveContact={handleSaveContact}
+            onDeleteContact={handleDeleteContact}
+            onToggleShop={handleToggleShop}
+            onSaveSettings={handleSaveSettings}
+            onSaveTheme={handleSaveTheme}
+            onOpenLightbox={setLightboxReview}
+            onSignOut={handleSignOut}
+            onBackHome={() => navigate("home")}
+          />
+        ) : (
+          <LoginView
+            storeName={storeName}
+            supabaseReady={supabaseReady}
+            loading={loading}
+            notice={notice}
+            onSignIn={handleSignIn}
+            onBack={() => navigate("home")}
+          />
+        ))}
+
+      {/* Full-Screen Proof Image Lightbox Modal */}
+      <LightboxModal
+        review={lightboxReview}
+        onClose={() => setLightboxReview(null)}
+      />
+
+      {/* Customer Review Submission Modal */}
+      <ReviewSubmitModal
+        open={submitModalOpen}
+        onClose={() => setSubmitModalOpen(false)}
+        onSubmit={handleSubmitCustomerReview}
+        loading={loading}
+        message={reviewMessage}
+      />
+    </div>
+  );
 }
