@@ -1,16 +1,16 @@
--- fourkub Pink Angel: customer reviews, contact links and editable site identity.
+-- Aaron: customer reviews, contact links and editable site identity.
 -- Run in Supabase SQL Editor. Admin users must have app_metadata.role = 'admin'.
 
 create table if not exists public.site_settings (
  id integer primary key default 1 check(id=1),
- shop_name text not null default 'fourkub',
- tagline text not null default 'a little angelic corner made with love ♡',
+ shop_name text not null default 'Aaron',
+ tagline text not null default 'รับซื้อ-ขายไอดีเกม กลางไว ปลอดภัย 100% เครดิตแน่น ♡',
  logo_url text not null default '',
  cover_url text not null default '',
  updated_at timestamptz not null default now()
 );
-insert into public.site_settings(id,shop_name) values(1,'fourkub') on conflict(id) do nothing;
-alter table public.site_settings add column if not exists tagline text not null default 'a little angelic corner made with love ♡';
+insert into public.site_settings(id,shop_name) values(1,'Aaron') on conflict(id) do nothing;
+alter table public.site_settings add column if not exists tagline text not null default 'รับซื้อ-ขายไอดีเกม กลางไว ปลอดภัย 100% เครดิตแน่น ♡';
 alter table public.site_settings add column if not exists logo_url text not null default '';
 alter table public.site_settings add column if not exists cover_url text not null default '';
 
@@ -63,7 +63,8 @@ insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types) v
 ('shop-images','shop-images',true,5242880,array['image/jpeg','image/png','image/webp','image/gif'])
 on conflict(id) do update set public=excluded.public,file_size_limit=excluded.file_size_limit,allowed_mime_types=excluded.allowed_mime_types;
 drop policy if exists "Public can view fourkub media" on storage.objects;
-create policy "Public can view fourkub media" on storage.objects for select using(bucket_id in('review-images','shop-images'));
+drop policy if exists "Public can view Aaron media" on storage.objects;
+create policy "Public can view Aaron media" on storage.objects for select using(bucket_id in('review-images','shop-images'));
 drop policy if exists "Customers upload review photos" on storage.objects;
 create policy "Customers upload review photos" on storage.objects for insert to anon,authenticated
 with check(bucket_id='review-images' and (storage.foldername(name))[1]='customer');
@@ -71,5 +72,6 @@ drop policy if exists "Admins upload shop photos" on storage.objects;
 create policy "Admins upload shop photos" on storage.objects for insert to authenticated
 with check(bucket_id='shop-images' and (auth.jwt()->'app_metadata'->>'role')='admin' and (storage.foldername(name))[1]='admin');
 drop policy if exists "Admins delete fourkub media" on storage.objects;
-create policy "Admins delete fourkub media" on storage.objects for delete to authenticated
+drop policy if exists "Admins delete Aaron media" on storage.objects;
+create policy "Admins delete Aaron media" on storage.objects for delete to authenticated
 using(bucket_id in('review-images','shop-images') and (auth.jwt()->'app_metadata'->>'role')='admin');

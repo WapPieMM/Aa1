@@ -4,14 +4,15 @@
  * Values saved in Supabase `site_settings` will automatically override storeName, tagline, logo, and theme.
  */
 export const siteConfig = {
-  storeName: "fourkub",
+  storeName: "Aaron",
   tagline: "รับซื้อ-ขายไอดีเกม กลางไว ปลอดภัย 100% เครดิตแน่น ♡",
   verifiedLabel: "Verified Store ♡",
   themeStyle: "pastel-cute", // "pastel-cute" | "clean-minimal-white" | "dark-glassmorphism" | "tactical-gaming"
   accentColor: "#F472B6",
-  copyrightName: "fourkub",
+  copyrightName: "Aaron",
 
-  // Legacy placeholder taglines so existing DB rows upgrade smoothly
+  // Legacy placeholder names & taglines so existing DB rows upgrade smoothly
+  legacyStoreNames: ["fourkub"],
   legacyTaglines: [
     "a little angelic corner made with love ♡",
     "รับซื้อ-ขายไอดีเกม กลางไว ปลอดภัย 100% เครดิตแน่น",

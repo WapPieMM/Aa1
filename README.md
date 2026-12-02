@@ -1,6 +1,6 @@
-# fourkub — Pink Angel Reviews & Contact
+# Aaron — Reviews & Contact Hub
 
-เว็บไซต์ fourkub เน้น 2 ส่วนหลักคือ **รีวิวจากลูกค้า** และ **ช่องทางการติดต่อ** ดีไซน์ Pink Angel โทนชมพู–ม่วงลาเวนเดอร์ พร้อมระบบหลังบ้านและ Supabase
+เว็บไซต์ Aaron เน้น 2 ส่วนหลักคือ **รีวิวจากลูกค้า** และ **ช่องทางการติดต่อ** ดีไซน์ Creamy Kawaii โทนขาวคลีน–ชมพูนมครีม พร้อมระบบหลังบ้านและ Supabase
 
 ## Features
 - หน้าแรกพร้อมชื่อร้าน โลโก้ และภาพปก
@@ -24,7 +24,7 @@ React + Vite, Supabase Auth, Supabase Database, Supabase Storage.
 ```env
 VITE_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
 VITE_SUPABASE_ANON_KEY=YOUR_SUPABASE_ANON_OR_PUBLISHABLE_KEY
-VITE_ADMIN_USERNAME=fourkub
+VITE_ADMIN_USERNAME=aaron
 VITE_ADMIN_EMAIL=your-admin-email@example.com
 ```
 

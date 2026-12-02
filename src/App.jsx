@@ -138,6 +138,11 @@ export default function App() {
     setReviews(r || []);
     setContacts(c || []);
     if (s) {
+      const normalizedShopName =
+        !s.shop_name ||
+        siteConfig.legacyStoreNames.includes(s.shop_name.trim().toLowerCase())
+          ? siteConfig.storeName
+          : s.shop_name;
       const normalizedTagline =
         !s.tagline || siteConfig.legacyTaglines.includes(s.tagline.trim())
           ? siteConfig.tagline
@@ -147,7 +152,7 @@ export default function App() {
       setSettings({
         ...defaultSettings,
         ...s,
-        shop_name: s.shop_name || siteConfig.storeName,
+        shop_name: normalizedShopName,
         tagline: normalizedTagline,
         theme: {
           ...defaultSettings.theme,
