@@ -1,18 +1,21 @@
 /**
  * Client Customization & Storefront Configuration
- * Edit these defaults to customize store identity, theme preset, and accent color.
+ * Default: Sweet Milky Cream & Kawaii Pastel (#F472B6)
  * Values saved in Supabase `site_settings` will automatically override storeName, tagline, logo, and theme.
  */
 export const siteConfig = {
   storeName: "fourkub",
-  tagline: "รับซื้อ-ขายไอดีเกม กลางไว ปลอดภัย 100% เครดิตแน่น",
-  verifiedLabel: "Verified Store",
-  themeStyle: "dark-glassmorphism", // "dark-glassmorphism" | "clean-minimal-white" | "tactical-gaming" | "pastel-cute"
-  accentColor: "#3B82F6",
+  tagline: "รับซื้อ-ขายไอดีเกม กลางไว ปลอดภัย 100% เครดิตแน่น ♡",
+  verifiedLabel: "Verified Store ♡",
+  themeStyle: "pastel-cute", // "pastel-cute" | "clean-minimal-white" | "dark-glassmorphism" | "tactical-gaming"
+  accentColor: "#F472B6",
   copyrightName: "fourkub",
 
-  // Legacy placeholder tagline from previous template so existing DB rows upgrade smoothly
-  legacyTaglines: ["a little angelic corner made with love ♡"],
+  // Legacy placeholder taglines so existing DB rows upgrade smoothly
+  legacyTaglines: [
+    "a little angelic corner made with love ♡",
+    "รับซื้อ-ขายไอดีเกม กลางไว ปลอดภัย 100% เครดิตแน่น",
+  ],
 
   // Preview contacts shown only when Supabase is not yet connected locally
   previewContacts: [
@@ -20,35 +23,41 @@ export const siteConfig = {
       id: "preview-line",
       name: "LINE Official",
       url: "https://line.me",
-      subtitle: "ตอบไวสุด · สั่งซื้อ / กลาง / สอบถามราคา",
+      subtitle: "ตอบไวใจดี · สั่งซื้อ / กลาง / สอบถามราคาได้เลยน้า ♡",
     },
     {
       id: "preview-facebook",
       name: "Facebook Page",
       url: "https://facebook.com",
-      subtitle: "อัปเดตเครดิตและโปรโมชันประจำวัน",
+      subtitle: "อัปเดตเครดิตและโปรน่ารัก ๆ ประจำวัน",
     },
     {
       id: "preview-discord",
       name: "Discord Community",
       url: "https://discord.com",
-      subtitle: "เช็กเครดิตและพูดคุยในดิสคอร์ดร้าน",
+      subtitle: "เช็กเครดิตและแวะมาคุยเล่นในดิสคอร์ดร้าน",
     },
   ],
 };
 
 export const THEME_PRESETS = {
+  "pastel-cute": {
+    id: "pastel-cute",
+    label: "Creamy Kawaii (หวานคลีน)",
+    accent: "#F472B6",
+    mode: "light",
+  },
+  "clean-minimal-white": {
+    id: "clean-minimal-white",
+    label: "Milk Cream Minimal (ขาวครีม)",
+    accent: "#FB923C",
+    mode: "light",
+  },
   "dark-glassmorphism": {
     id: "dark-glassmorphism",
     label: "Dark Glassmorphism",
     accent: "#3B82F6",
     mode: "dark",
-  },
-  "clean-minimal-white": {
-    id: "clean-minimal-white",
-    label: "Clean Minimal White",
-    accent: "#3B82F6",
-    mode: "light",
   },
   "tactical-gaming": {
     id: "tactical-gaming",
@@ -56,30 +65,24 @@ export const THEME_PRESETS = {
     accent: "#FF4655",
     mode: "dark",
   },
-  "pastel-cute": {
-    id: "pastel-cute",
-    label: "Pastel Cute",
-    accent: "#EC4899",
-    mode: "light",
-  },
 };
 
 /**
- * Generates high-conversion Thai action copy for a given contact channel name.
+ * Generates warm, friendly high-conversion Thai action copy for each contact channel.
  */
 export function getContactCopy(name = "", isPrimary = false) {
   const n = name.toLowerCase();
   if (n.includes("line")) {
     return {
       title: isPrimary ? `ทักแชทสั่งซื้อ / สอบถามทาง ${name}` : `ติดต่อทาง ${name}`,
-      subtitle: "ตอบแชทไว · ซื้อ-ขาย / บริการกลาง ปลอดภัย 100%",
+      subtitle: "ตอบไว ใจดี · ซื้อ-ขาย / บริการกลาง ปลอดภัย 100%",
       platform: "line",
     };
   }
   if (n.includes("facebook") || n.includes("fb") || n.includes("เพจ")) {
     return {
       title: isPrimary ? `ทักแชทสั่งซื้อ / สอบถามทาง ${name}` : `ติดตาม & ทักเพจ ${name}`,
-      subtitle: "ดูอัปเดตเครดิตและทักอินบ็อกซ์เพจได้ตลอด",
+      subtitle: "ดูอัปเดตเครดิตและทักอินบ็อกซ์เพจได้ตลอดเลยค่ะ",
       platform: "facebook",
     };
   }
@@ -100,7 +103,7 @@ export function getContactCopy(name = "", isPrimary = false) {
   if (n.includes("tiktok") || n.includes("tt")) {
     return {
       title: `ติดตาม ${name}`,
-      subtitle: "ชมคลิปอัปเดตและรีวิวจากลูกค้าจริง",
+      subtitle: "ชมคลิปอัปเดตและรีวิวน่ารัก ๆ จากลูกค้าจริง",
       platform: "tiktok",
     };
   }
@@ -113,7 +116,7 @@ export function getContactCopy(name = "", isPrimary = false) {
   }
   return {
     title: isPrimary ? `ทักแชทสั่งซื้อ / สอบถามทาง ${name}` : `ติดต่อผ่าน ${name}`,
-    subtitle: "คลิกเพื่อเปิดลิงก์ช่องทางติดต่อร้าน",
+    subtitle: "คลิกเพื่อเปิดลิงก์ช่องทางติดต่อร้านได้เลย ♡",
     platform: "other",
   };
 }
@@ -121,7 +124,7 @@ export function getContactCopy(name = "", isPrimary = false) {
 /**
  * Converts a 6-digit hex color to an "r, g, b" string for CSS rgba() variables.
  */
-export function hexToRgbString(hex = "#3B82F6") {
+export function hexToRgbString(hex = "#F472B6") {
   const clean = String(hex).replace("#", "").trim();
   const full =
     clean.length === 3
@@ -131,7 +134,7 @@ export function hexToRgbString(hex = "#3B82F6") {
           .join("")
       : clean;
   if (!/^[0-9a-fA-F]{6}$/.test(full)) {
-    return "59, 130, 246";
+    return "244, 114, 182";
   }
   const num = parseInt(full, 16);
   const r = (num >> 16) & 255;

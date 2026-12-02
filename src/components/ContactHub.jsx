@@ -15,19 +15,19 @@ import { getContactCopy } from "../config/site";
 function PlatformIcon({ platform }) {
   switch (platform) {
     case "line":
-      return <MessageCircle size={20} strokeWidth={2.1} />;
+      return <MessageCircle size={20} strokeWidth={2.2} />;
     case "facebook":
-      return <Facebook size={20} strokeWidth={2.1} />;
+      return <Facebook size={20} strokeWidth={2.2} />;
     case "discord":
-      return <Gamepad2 size={20} strokeWidth={2.1} />;
+      return <Gamepad2 size={20} strokeWidth={2.2} />;
     case "instagram":
-      return <Instagram size={20} strokeWidth={2.1} />;
+      return <Instagram size={20} strokeWidth={2.2} />;
     case "tiktok":
-      return <Music2 size={20} strokeWidth={2.1} />;
+      return <Music2 size={20} strokeWidth={2.2} />;
     case "telegram":
-      return <Send size={19} strokeWidth={2.1} />;
+      return <Send size={19} strokeWidth={2.2} />;
     default:
-      return <Globe size={20} strokeWidth={2.1} />;
+      return <Globe size={20} strokeWidth={2.2} />;
   }
 }
 
@@ -36,23 +36,23 @@ const listVariants = {
   visible: {
     opacity: 1,
     transition: {
-      staggerChildren: 0.08,
-      delayChildren: 0.28,
+      staggerChildren: 0.085,
+      delayChildren: 0.24,
     },
   },
 };
 
 const buttonVariants = {
-  hidden: { opacity: 0, y: 18, scale: 0.97 },
+  hidden: { opacity: 0, y: 20, scale: 0.94 },
   visible: {
     opacity: 1,
     y: 0,
     scale: 1,
     transition: {
       type: "spring",
-      stiffness: 280,
-      damping: 24,
-      mass: 0.85,
+      stiffness: 340,
+      damping: 19,
+      mass: 0.8,
     },
   },
 };
@@ -61,8 +61,8 @@ function MagneticContactButton({ item, isPrimary }) {
   const btnRef = useRef(null);
   const rawX = useMotionValue(0);
   const rawY = useMotionValue(0);
-  const x = useSpring(rawX, { stiffness: 320, damping: 24, mass: 0.4 });
-  const y = useSpring(rawY, { stiffness: 320, damping: 24, mass: 0.4 });
+  const x = useSpring(rawX, { stiffness: 300, damping: 18, mass: 0.45 });
+  const y = useSpring(rawY, { stiffness: 300, damping: 18, mass: 0.45 });
 
   const copy = getContactCopy(item.name, isPrimary);
 
@@ -72,13 +72,11 @@ function MagneticContactButton({ item, isPrimary }) {
     const localX = e.clientX - rect.left;
     const localY = e.clientY - rect.top;
 
-    // Update spotlight coordinates directly on DOM node for zero-rerender 60fps tracking
     btnRef.current.style.setProperty("--mx", `${localX}px`);
     btnRef.current.style.setProperty("--my", `${localY}px`);
 
-    // Subtle magnetic pull capped cleanly so interaction feels grounded and crisp
-    const offsetX = ((localX - rect.width / 2) / rect.width) * 7;
-    const offsetY = ((localY - rect.height / 2) / rect.height) * 5;
+    const offsetX = ((localX - rect.width / 2) / rect.width) * 6;
+    const offsetY = ((localY - rect.height / 2) / rect.height) * 4.5;
     rawX.set(offsetX);
     rawY.set(offsetY);
   }
@@ -96,15 +94,14 @@ function MagneticContactButton({ item, isPrimary }) {
       rel="noopener noreferrer"
       variants={buttonVariants}
       style={{ x, y }}
-      whileHover={{ y: -2 }}
-      whileTap={{ scale: 0.97 }}
-      transition={{ type: "spring", stiffness: 420, damping: 26 }}
+      whileHover={{ y: -4, scale: 1.015 }}
+      whileTap={{ scale: 0.955 }}
+      transition={{ type: "spring", stiffness: 380, damping: 18 }}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
       className={`contact-btn ${isPrimary ? "contact-btn-primary" : "contact-btn-secondary"}`}
       data-platform={copy.platform}
     >
-      {/* Animated beam border & spotlight glow layers */}
       {isPrimary ? (
         <>
           <span className="btn-beam-border" aria-hidden="true" />
@@ -155,7 +152,7 @@ export function ContactHub({ contacts = [] }) {
         </motion.div>
       ) : (
         <div className="glass-empty contact-empty">
-          <p>ช่องทางติดต่อจะอัปเดตเร็ว ๆ นี้</p>
+          <p>ช่องทางติดต่อจะอัปเดตเร็ว ๆ นี้น้า ♡</p>
         </div>
       )}
     </section>

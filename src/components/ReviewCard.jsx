@@ -5,7 +5,7 @@ import { Stars } from "./Stars";
 
 function getInitials(name = "Anonymous") {
   const clean = name.trim();
-  if (!clean) return "C";
+  if (!clean) return "♡";
   return clean.slice(0, 2).toUpperCase();
 }
 
@@ -25,7 +25,7 @@ export function formatThaiDate(dateStr) {
 export function ReviewCard({ review, index = 0, onOpenLightbox }) {
   const cardRef = useRef(null);
   const proofImage = review.proof_image || review.image_url || "";
-  const customerName = review.customer_name?.trim() || "ลูกค้าไม่ระบุชื่อ";
+  const customerName = review.customer_name?.trim() || "ลูกค้าน่ารักไม่ระบุชื่อ";
   const formattedDate = formatThaiDate(review.created_at);
 
   function handlePointerMove(e) {
@@ -40,18 +40,18 @@ export function ReviewCard({ review, index = 0, onOpenLightbox }) {
       ref={cardRef}
       className="review-card spotlight-card"
       onPointerMove={handlePointerMove}
-      initial={{ opacity: 0, y: 24, scale: 0.97 }}
+      initial={{ opacity: 0, y: 26, scale: 0.95 }}
       whileInView={{ opacity: 1, y: 0, scale: 1 }}
       viewport={{ once: true, amount: 0.12 }}
       transition={{
         type: "spring",
-        stiffness: 250,
-        damping: 26,
-        mass: 0.85,
-        delay: Math.min((index % 3) * 0.055, 0.16),
+        stiffness: 300,
+        damping: 20,
+        mass: 0.8,
+        delay: Math.min((index % 3) * 0.06, 0.18),
       }}
     >
-      {/* Mouse-tracking radial spotlight border & surface glow layers */}
+      {/* Mouse-tracking pastel blush spotlight border & surface glow layers */}
       <span className="spotlight-border-glow" aria-hidden="true" />
       <span className="spotlight-surface-glow" aria-hidden="true" />
 
@@ -95,7 +95,9 @@ export function ReviewCard({ review, index = 0, onOpenLightbox }) {
           <motion.button
             type="button"
             className="review-proof-trigger"
-            whileTap={{ scale: 0.985 }}
+            whileHover={{ scale: 1.01 }}
+            whileTap={{ scale: 0.97 }}
+            transition={{ type: "spring", stiffness: 360, damping: 20 }}
             onClick={() => onOpenLightbox?.(review)}
             aria-label={`ดูภาพหลักฐานรีวิวจาก ${customerName}`}
           >

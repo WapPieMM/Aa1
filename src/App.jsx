@@ -27,7 +27,7 @@ const defaultSettings = {
   cover_url: "",
   is_open: true,
   theme: {
-    themeVersion: 2,
+    themeVersion: 3,
     style: siteConfig.themeStyle,
     accentColor: siteConfig.accentColor,
     shopDetails: "",
@@ -39,23 +39,23 @@ const heroContainerVariants = {
   visible: {
     opacity: 1,
     transition: {
-      staggerChildren: 0.085,
+      staggerChildren: 0.09,
       delayChildren: 0.04,
     },
   },
 };
 
 const heroItemVariants = {
-  hidden: { opacity: 0, y: 18, scale: 0.97 },
+  hidden: { opacity: 0, y: 20, scale: 0.94 },
   visible: {
     opacity: 1,
     y: 0,
     scale: 1,
     transition: {
       type: "spring",
-      stiffness: 270,
-      damping: 24,
-      mass: 0.85,
+      stiffness: 330,
+      damping: 19,
+      mass: 0.8,
     },
   },
 };
@@ -143,7 +143,7 @@ export default function App() {
           ? siteConfig.tagline
           : s.tagline;
       const incomingTheme = s.theme || {};
-      const useV2Theme = incomingTheme.themeVersion === 2;
+      const useV3Theme = Number(incomingTheme.themeVersion) >= 3;
       setSettings({
         ...defaultSettings,
         ...s,
@@ -152,10 +152,10 @@ export default function App() {
         theme: {
           ...defaultSettings.theme,
           ...incomingTheme,
-          style: useV2Theme
+          style: useV3Theme
             ? incomingTheme.style || siteConfig.themeStyle
             : siteConfig.themeStyle,
-          accentColor: useV2Theme
+          accentColor: useV3Theme
             ? incomingTheme.accentColor || siteConfig.accentColor
             : siteConfig.accentColor,
         },
@@ -362,14 +362,14 @@ export default function App() {
       id: 1,
       theme: {
         ...(toSave.theme || {}),
-        themeVersion: 2,
+        themeVersion: 3,
         style: activeThemeStyle,
         accentColor: activeAccentColor,
       },
     };
     const { error } = await supabase.from("site_settings").upsert(payload);
     setNotice(
-      error ? error.message : "บันทึกสไตล์ธีมและสีหลักเรียบร้อยแล้ว"
+      error ? error.message : "บันทึกสไตล์ธีมและสีหลักเรียบร้อยแล้ว ♡"
     );
     setLoading(false);
   }
@@ -389,7 +389,7 @@ export default function App() {
   const accentRgb = hexToRgbString(activeAccentColor);
 
   useEffect(() => {
-    document.title = `${storeName} — Verified Credits & Contact Hub`;
+    document.title = `${storeName} ♡ Verified Credits & Contact Hub`;
   }, [storeName]);
 
   const themeVars = {
@@ -502,11 +502,27 @@ export default function App() {
               animate="visible"
             >
               <motion.div className="avatar-shell" variants={heroItemVariants}>
+                <motion.span
+                  className="avatar-charm avatar-charm-left"
+                  aria-hidden="true"
+                  animate={{ y: [0, -6, 0], rotate: [-8, 6, -8] }}
+                  transition={{ duration: 4.2, repeat: Infinity, ease: "easeInOut" }}
+                >
+                  ♡
+                </motion.span>
+                <motion.span
+                  className="avatar-charm avatar-charm-right"
+                  aria-hidden="true"
+                  animate={{ y: [0, 5, 0], scale: [1, 1.16, 1] }}
+                  transition={{ duration: 3.6, repeat: Infinity, ease: "easeInOut", delay: 0.6 }}
+                >
+                  ✦
+                </motion.span>
                 <motion.div
                   className="avatar-levitate"
-                  animate={{ y: [0, -5, 0] }}
+                  animate={{ y: [0, -7, 0], rotate: [-1.2, 1.2, -1.2] }}
                   transition={{
-                    duration: 5.5,
+                    duration: 5.2,
                     repeat: Infinity,
                     ease: "easeInOut",
                   }}

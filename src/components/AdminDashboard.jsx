@@ -102,7 +102,7 @@ export function AdminDashboard({
       ...prev,
       theme: {
         ...(prev.theme || {}),
-        themeVersion: 2,
+        themeVersion: 3,
         [key]: value,
       },
     }));
