@@ -1,6 +1,6 @@
 import React, { useRef } from "react";
 import { motion } from "framer-motion";
-import { BadgeCheck, Calendar, Expand } from "lucide-react";
+import { BadgeCheck, Calendar, Expand, Pin } from "lucide-react";
 import { Stars } from "./Stars";
 
 function getInitials(name = "Anonymous") {
@@ -22,7 +22,13 @@ export function formatThaiDate(dateStr) {
   }
 }
 
-export function ReviewCard({ review, index = 0, onOpenLightbox }) {
+export function ReviewCard({
+  review,
+  index = 0,
+  isPinned = false,
+  onOpenLightbox,
+  onSelectGame,
+}) {
   const cardRef = useRef(null);
   const proofImage = review.proof_image || review.image_url || "";
   const customerName = review.customer_name?.trim() || "ลูกค้าน่ารักไม่ระบุชื่อ";
@@ -38,7 +44,7 @@ export function ReviewCard({ review, index = 0, onOpenLightbox }) {
   return (
     <motion.article
       ref={cardRef}
-      className="review-card spotlight-card"
+      className={`review-card spotlight-card ${isPinned ? "is-pinned" : ""}`}
       onPointerMove={handlePointerMove}
       initial={{ opacity: 0, y: 26, scale: 0.95 }}
       whileInView={{ opacity: 1, y: 0, scale: 1 }}
@@ -56,6 +62,13 @@ export function ReviewCard({ review, index = 0, onOpenLightbox }) {
       <span className="spotlight-surface-glow" aria-hidden="true" />
 
       <div className="review-card-inner">
+        {isPinned && (
+          <div className="pinned-ribbon">
+            <Pin size={11} />
+            <span>รีวิวปักหมุด ♡</span>
+          </div>
+        )}
+
         <div className="review-card-head">
           <div className="review-author-row">
             <div className="review-avatar" aria-hidden="true">
@@ -85,7 +98,14 @@ export function ReviewCard({ review, index = 0, onOpenLightbox }) {
 
         {review.game_name && (
           <div className="review-game-tag-wrap">
-            <span className="review-game-tag">{review.game_name}</span>
+            <button
+              type="button"
+              className="review-game-tag"
+              onClick={() => onSelectGame?.(review.game_name)}
+              title={`กรองรีวิวเกม ${review.game_name}`}
+            >
+              {review.game_name}
+            </button>
           </div>
         )}
 

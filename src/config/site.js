@@ -18,6 +18,38 @@ export const siteConfig = {
     "รับซื้อ-ขายไอดีเกม กลางไว ปลอดภัย 100% เครดิตแน่น",
   ],
 
+  // Quick-select game / service tags for review forms & filters
+  gamePresets: [
+    "ROV",
+    "Valorant",
+    "Roblox",
+    "Genshin Impact",
+    "Free Fire",
+    "บริการกลาง",
+  ],
+
+  // Default Anti-Scam & Rate Card copy (fully editable from /admin)
+  antiScamWarning:
+    "ระวังเพจปลอมและมิจฉาชีพแอบอ้าง! ร้านติดต่อและรับโอนผ่านช่องทางทางการบนหน้านี้เท่านั้น กรุณาเช็กชื่อบัญชีและทักแชทหลักก่อนโอนเงินทุกครั้งนะคะ ♡",
+  rateCardText:
+    "• บริการกลางซื้อ-ขายไอดี เริ่มต้น 20–50 บาท ตามยอดรายการ\n• ซื้อ-ขายไอดี เช็กข้อมูลและเปลี่ยนเมล/รหัสผ่านครบ 100%\n• หากไม่มั่นใจว่าเป็นแอดมินจริง ให้กดลิงก์จากหน้าเครดิตนี้โดยตรงเท่านั้น",
+  quickCopyLabel: "LINE ID",
+  quickCopyValue: "",
+
+  // Default Slip Watermark configuration (fully editable from /admin)
+  watermark: {
+    enabled: true,
+    text: "Credit: Aaron ♡",
+    position: "tiled", // "tiled" | "diagonal" | "bottom-right" | "center"
+    opacity: 0.32, // 0.12 - 0.70
+    scale: 1, // 0.7 - 1.5
+    color: "white-shadow", // "white-shadow" | "pink" | "dark"
+    applyToCustomerUploads: true,
+  },
+
+  // Enable/disable Discord & Telegram server-side notifications when customers submit reviews
+  notifyOnReview: true,
+
   // Preview contacts shown only when Supabase is not yet connected locally
   previewContacts: [
     {
@@ -67,6 +99,31 @@ export const THEME_PRESETS = {
     mode: "dark",
   },
 };
+
+export const WATERMARK_POSITIONS = [
+  {
+    id: "tiled",
+    label: "กระจายเต็มภาพ (กันดูดสลิปดีที่สุด)",
+  },
+  {
+    id: "diagonal",
+    label: "คาดเฉียงกลางภาพ",
+  },
+  {
+    id: "bottom-right",
+    label: "มุมขวาล่าง (ป้ายเครดิต)",
+  },
+  {
+    id: "center",
+    label: "กึ่งกลางภาพ (แนวนอน)",
+  },
+];
+
+export const WATERMARK_COLORS = [
+  { id: "white-shadow", label: "ขาวขอบเงา (อ่านชัดทุกพื้นหลัง)" },
+  { id: "pink", label: "ชมพูพาสเทลขอบขาว" },
+  { id: "dark", label: "เทาเข้มขอบขาว (เหมาะกับสลิปพื้นขาว)" },
+];
 
 /**
  * Generates warm, friendly high-conversion Thai action copy for each contact channel.

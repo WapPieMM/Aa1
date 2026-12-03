@@ -2,21 +2,32 @@ import React, { useEffect, useMemo, useState } from "react";
 import { motion, MotionConfig } from "framer-motion";
 import {
   BadgeCheck,
+  Check,
+  Copy,
   Image as ImageIcon,
   LockKeyhole,
   PenLine,
   Search,
+  Share2,
+  ShieldAlert,
   ShieldCheck,
   Star,
   X,
 } from "lucide-react";
 import { supabase, supabaseReady } from "./supabase";
 import { hexToRgbString, siteConfig, THEME_PRESETS } from "./config/site";
+import {
+  formatBytes,
+  processLogoImage,
+  processReviewImage,
+} from "./utils/imageProcessor";
 import { AtmosphericBackground } from "./components/AtmosphericBackground";
 import { ContactHub } from "./components/ContactHub";
 import { ReviewCard } from "./components/ReviewCard";
 import { LightboxModal } from "./components/LightboxModal";
 import { ReviewSubmitModal } from "./components/ReviewSubmitModal";
+import { AntiScamModal } from "./components/AntiScamModal";
+import { ContactSkeletons, ReviewSkeletons } from "./components/Skeletons";
 import { LoginView } from "./components/LoginView";
 import { AdminDashboard } from "./components/AdminDashboard";
 
@@ -31,6 +42,13 @@ const defaultSettings = {
     style: siteConfig.themeStyle,
     accentColor: siteConfig.accentColor,
     shopDetails: "",
+    watermark: { ...siteConfig.watermark },
+    antiScamWarning: siteConfig.antiScamWarning,
+    rateCardText: siteConfig.rateCardText,
+    quickCopyLabel: siteConfig.quickCopyLabel,
+    quickCopyValue: siteConfig.quickCopyValue,
+    notifyOnReview: siteConfig.notifyOnReview,
+    pinnedReviewIds: [],
   },
 };
 
@@ -73,6 +91,40 @@ function getPathForPage(page) {
   return "/";
 }
 
+/**
+ * Supports both native `game_name` DB column and graceful `[GameTag] text` fallback
+ * when an older Supabase database hasn't added the optional `game_name` column yet.
+ */
+function normalizeReviewRow(row) {
+  if (!row) return row;
+  if (row.game_name && String(row.game_name).trim()) {
+    return row;
+  }
+  const text = String(row.review_text || "");
+  const match = text.match(/^\[([^\]]{1,36})\]\s+([\s\S]*)$/);
+  if (match) {
+    return {
+      ...row,
+      game_name: match[1].trim(),
+      review_text: match[2],
+    };
+  }
+  return row;
+}
+
+function isMissingColumnError(error) {
+  if (!error) return false;
+  const code = String(error.code || "");
+  const msg = String(error.message || "").toLowerCase();
+  return (
+    code === "PGRST204" ||
+    code === "42703" ||
+    msg.includes("game_name") ||
+    msg.includes("is_pinned") ||
+    msg.includes("schema cache")
+  );
+}
+
 export default function App() {
   const [page, setPage] = useState(() =>
     getPageFromPath(window.location.pathname)
@@ -81,11 +133,14 @@ export default function App() {
   const [reviews, setReviews] = useState([]);
   const [contacts, setContacts] = useState([]);
   const [settings, setSettings] = useState(defaultSettings);
+  const [dataLoading, setDataLoading] = useState(supabaseReady);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState("");
   const [reviewMessage, setReviewMessage] = useState("");
   const [submitModalOpen, setSubmitModalOpen] = useState(false);
+  const [antiScamOpen, setAntiScamOpen] = useState(false);
   const [lightboxReview, setLightboxReview] = useState(null);
+  const [copiedQuick, setCopiedQuick] = useState("");
 
   // Gallery search & filter states
   const [searchQuery, setSearchQuery] = useState("");
@@ -125,50 +180,97 @@ export default function App() {
     loadData();
   }, [session]);
 
-  async function loadData() {
-    if (!supabaseReady) return;
-    const [{ data: r }, { data: c }, { data: s }] = await Promise.all([
-      supabase
-        .from("reviews")
-        .select("*")
-        .order("created_at", { ascending: false }),
-      supabase.from("contacts").select("*").order("sort_order"),
-      supabase.from("site_settings").select("*").eq("id", 1).maybeSingle(),
-    ]);
-    setReviews(r || []);
-    setContacts(c || []);
-    if (s) {
-      const normalizedShopName =
-        !s.shop_name ||
-        siteConfig.legacyStoreNames.includes(s.shop_name.trim().toLowerCase())
-          ? siteConfig.storeName
-          : s.shop_name;
-      const normalizedTagline =
-        !s.tagline || siteConfig.legacyTaglines.includes(s.tagline.trim())
-          ? siteConfig.tagline
-          : s.tagline;
-      const incomingTheme = s.theme || {};
-      const useV3Theme = Number(incomingTheme.themeVersion) >= 3;
-      setSettings({
-        ...defaultSettings,
-        ...s,
-        shop_name: normalizedShopName,
-        tagline: normalizedTagline,
-        theme: {
-          ...defaultSettings.theme,
-          ...incomingTheme,
-          style: useV3Theme
-            ? incomingTheme.style || siteConfig.themeStyle
-            : siteConfig.themeStyle,
-          accentColor: useV3Theme
-            ? incomingTheme.accentColor || siteConfig.accentColor
-            : siteConfig.accentColor,
-        },
-      });
+  async function loadData(silent = false) {
+    if (!supabaseReady) {
+      setDataLoading(false);
+      return;
+    }
+    if (!silent) setDataLoading(true);
+    try {
+      const [{ data: r }, { data: c }, { data: s }] = await Promise.all([
+        supabase
+          .from("reviews")
+          .select("*")
+          .order("created_at", { ascending: false }),
+        supabase.from("contacts").select("*").order("sort_order"),
+        supabase.from("site_settings").select("*").eq("id", 1).maybeSingle(),
+      ]);
+      setReviews((r || []).map(normalizeReviewRow));
+      setContacts(c || []);
+      if (s) {
+        const normalizedShopName =
+          !s.shop_name ||
+          siteConfig.legacyStoreNames.includes(s.shop_name.trim().toLowerCase())
+            ? siteConfig.storeName
+            : s.shop_name;
+        const normalizedTagline =
+          !s.tagline || siteConfig.legacyTaglines.includes(s.tagline.trim())
+            ? siteConfig.tagline
+            : s.tagline;
+        const incomingTheme = s.theme || {};
+        const useV3Theme = Number(incomingTheme.themeVersion) >= 3;
+        setSettings({
+          ...defaultSettings,
+          ...s,
+          shop_name: normalizedShopName,
+          tagline: normalizedTagline,
+          theme: {
+            ...defaultSettings.theme,
+            ...incomingTheme,
+            style: useV3Theme
+              ? incomingTheme.style || siteConfig.themeStyle
+              : siteConfig.themeStyle,
+            accentColor: useV3Theme
+              ? incomingTheme.accentColor || siteConfig.accentColor
+              : siteConfig.accentColor,
+            watermark: {
+              ...siteConfig.watermark,
+              ...(incomingTheme.watermark || {}),
+            },
+            pinnedReviewIds: Array.isArray(incomingTheme.pinnedReviewIds)
+              ? incomingTheme.pinnedReviewIds
+              : [],
+          },
+        });
+      }
+    } finally {
+      setDataLoading(false);
     }
   }
 
-  async function upload(file, bucket, folder) {
+  // Resolve active store identity & settings
+  const storeName = settings.shop_name?.trim() || siteConfig.storeName;
+  const tagline = settings.tagline?.trim() || siteConfig.tagline;
+  const activeThemeStyle =
+    THEME_PRESETS[settings.theme?.style]?.id || siteConfig.themeStyle;
+  const activeAccentColor =
+    settings.theme?.accentColor || siteConfig.accentColor;
+  const accentRgb = hexToRgbString(activeAccentColor);
+
+  const watermarkConfig = useMemo(
+    () => ({
+      ...siteConfig.watermark,
+      ...(settings.theme?.watermark || {}),
+    }),
+    [settings.theme?.watermark]
+  );
+
+  const pinnedReviewIds = useMemo(
+    () =>
+      Array.isArray(settings.theme?.pinnedReviewIds)
+        ? settings.theme.pinnedReviewIds
+        : [],
+    [settings.theme?.pinnedReviewIds]
+  );
+
+  const antiScamWarning =
+    settings.theme?.antiScamWarning ?? siteConfig.antiScamWarning;
+  const rateCardText = settings.theme?.rateCardText ?? siteConfig.rateCardText;
+  const quickCopyLabel =
+    settings.theme?.quickCopyLabel ?? siteConfig.quickCopyLabel;
+  const quickCopyValue = (settings.theme?.quickCopyValue || "").trim();
+
+  async function uploadRawFile(file, bucket, folder) {
     if (!file) return "";
     if (!file.type.startsWith("image/") || file.size > 5242880) {
       throw Error("กรุณาเลือกไฟล์รูปภาพไม่เกิน 5 MB");
@@ -178,15 +280,113 @@ export default function App() {
       "/" +
       Date.now() +
       "-" +
+      Math.random().toString(36).slice(2, 6) +
+      "-" +
       file.name.replace(/[^a-zA-Z0-9._-]/g, "-");
     const { error } = await supabase.storage.from(bucket).upload(path, file);
     if (error) throw error;
     return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
   }
 
+  async function uploadProcessedReviewImage(file, applyWatermark) {
+    if (!file) return { url: null, originalSize: 0, finalSize: 0 };
+    const processed = await processReviewImage(file, {
+      watermark: applyWatermark ? watermarkConfig : { enabled: false },
+    });
+    const url = await uploadRawFile(processed.file, "review-images", "customer");
+    return {
+      url,
+      originalSize: processed.originalSize,
+      finalSize: processed.finalSize,
+      watermarked: processed.watermarked,
+    };
+  }
+
+  async function insertReviewRecord({
+    customer_name,
+    rating,
+    review_text,
+    game_name,
+    image_url,
+    published,
+    is_pinned = false,
+    returnRow = false,
+  }) {
+    const cleanGame = String(game_name || "").trim();
+    const baseRow = {
+      customer_name,
+      rating,
+      review_text,
+      image_url,
+      published,
+    };
+    const extendedRow = {
+      ...baseRow,
+      ...(cleanGame ? { game_name: cleanGame } : {}),
+      ...(is_pinned ? { is_pinned: true } : {}),
+    };
+
+    let query = supabase.from("reviews").insert(extendedRow);
+    let { data, error } = returnRow
+      ? await query.select("id").maybeSingle()
+      : await query;
+
+    if (error && isMissingColumnError(error)) {
+      const fallbackText = cleanGame
+        ? `[${cleanGame}] ${review_text}`.slice(0, 1000)
+        : review_text;
+      const fallbackQuery = supabase.from("reviews").insert({
+        ...baseRow,
+        review_text: fallbackText,
+      });
+      const retry = returnRow
+        ? await fallbackQuery.select("id").maybeSingle()
+        : await fallbackQuery;
+      data = retry.data;
+      error = retry.error;
+    }
+
+    if (error) throw error;
+    return data;
+  }
+
+  async function persistPinnedIds(nextIds) {
+    const { logo_file, ...toSave } = settings;
+    const nextSettings = {
+      ...toSave,
+      id: 1,
+      theme: {
+        ...(toSave.theme || {}),
+        themeVersion: 3,
+        pinnedReviewIds: nextIds,
+      },
+    };
+    const { error } = await supabase.from("site_settings").upsert(nextSettings);
+    if (!error) {
+      setSettings(nextSettings);
+    }
+    return error;
+  }
+
+  function dispatchWebhookNotification(payload) {
+    if (settings.theme?.notifyOnReview === false) return;
+    fetch("/api/notify-review", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        store_name: storeName,
+        admin_url: `${window.location.origin}/admin`,
+        ...payload,
+      }),
+    }).catch(() => {
+      // Never interrupt customer flow if notification webhook is not configured
+    });
+  }
+
   // Customer public review submission (published: false, pending approval)
   async function handleSubmitCustomerReview({
     customer_name,
+    game_name,
     rating,
     review_text,
     file,
@@ -198,18 +398,36 @@ export default function App() {
     setLoading(true);
     setReviewMessage("");
     try {
-      const image_url = file
-        ? await upload(file, "review-images", "customer")
-        : null;
-      const { error } = await supabase.from("reviews").insert({
-        customer_name: customer_name.trim() || "Anonymous",
+      const applyWm =
+        Boolean(watermarkConfig.enabled) &&
+        watermarkConfig.applyToCustomerUploads !== false;
+      const uploaded = file
+        ? await uploadProcessedReviewImage(file, applyWm)
+        : { url: null };
+
+      const cleanName = customer_name.trim() || "Anonymous";
+      const cleanText = review_text.trim();
+
+      await insertReviewRecord({
+        customer_name: cleanName,
+        game_name,
         rating,
-        review_text: review_text.trim(),
-        image_url,
+        review_text: cleanText,
+        image_url: uploaded.url,
         published: false,
       });
-      if (error) throw error;
-      setReviewMessage("ส่งรีวิวเรียบร้อยแล้ว รีวิวจะแสดงหลังจากร้านตรวจสอบและอนุมัติ");
+
+      dispatchWebhookNotification({
+        customer_name: cleanName,
+        game_name: String(game_name || "").trim(),
+        rating,
+        review_text: cleanText,
+        image_url: uploaded.url,
+      });
+
+      setReviewMessage(
+        "ส่งรีวิวเรียบร้อยแล้ว ♡ รีวิวจะแสดงหลังจากร้านตรวจสอบและอนุมัติค่ะ"
+      );
       setLoading(false);
       return true;
     } catch (err) {
@@ -219,34 +437,48 @@ export default function App() {
     }
   }
 
-  // Admin direct review & slip upload (uses existing review-images/customer RLS folder)
+  // Admin direct single review & slip upload
   async function handleCreateAdminReview({
     customer_name,
+    game_name,
     rating,
     review_text,
     published,
+    is_pinned,
     file,
   }) {
     setLoading(true);
     setNotice("");
     try {
-      const image_url = file
-        ? await upload(file, "review-images", "customer")
-        : null;
-      const { error } = await supabase.from("reviews").insert({
+      const uploaded = file
+        ? await uploadProcessedReviewImage(file, Boolean(watermarkConfig.enabled))
+        : { url: null, originalSize: 0, finalSize: 0 };
+
+      const inserted = await insertReviewRecord({
         customer_name: customer_name.trim() || "Verified Customer",
+        game_name,
         rating,
         review_text: review_text.trim(),
-        image_url,
+        image_url: uploaded.url,
         published: Boolean(published),
+        is_pinned: Boolean(is_pinned),
+        returnRow: true,
       });
-      if (error) throw error;
+
+      if (is_pinned && inserted?.id && !pinnedReviewIds.includes(inserted.id)) {
+        await persistPinnedIds([inserted.id, ...pinnedReviewIds]);
+      }
+
+      const sizeNote =
+        uploaded.originalSize > 0
+          ? ` (บีบอัด WebP: ${formatBytes(uploaded.originalSize)} → ${formatBytes(uploaded.finalSize)})`
+          : "";
       setNotice(
-        published
-          ? "เพิ่มและเผยแพร่รีวิวเครดิตเรียบร้อยแล้ว"
-          : "บันทึกรีวิวเป็นแบบร่างเรียบร้อยแล้ว"
+        (published
+          ? "เพิ่มและเผยแพร่รีวิวเครดิตเรียบร้อยแล้ว ♡"
+          : "บันทึกรีวิวเป็นแบบร่างเรียบร้อยแล้ว") + sizeNote
       );
-      await loadData();
+      await loadData(true);
       setLoading(false);
       return true;
     } catch (err) {
@@ -254,6 +486,64 @@ export default function App() {
       setLoading(false);
       return false;
     }
+  }
+
+  // Admin bulk slip upload (multi-file WebP compression + Watermark)
+  async function handleBulkUploadReviews(files, meta, onProgress) {
+    if (!files?.length) return false;
+    setLoading(true);
+    setNotice("");
+    let successCount = 0;
+    let totalOrig = 0;
+    let totalFinal = 0;
+    let lastError = "";
+
+    for (let i = 0; i < files.length; i += 1) {
+      try {
+        const uploaded = await uploadProcessedReviewImage(
+          files[i],
+          Boolean(watermarkConfig.enabled)
+        );
+        totalOrig += uploaded.originalSize;
+        totalFinal += uploaded.finalSize;
+
+        const prefix = (meta.customer_prefix || "ลูกค้าเครดิตจริง").trim();
+        const labelName =
+          files.length > 1 ? `${prefix} #${i + 1}` : prefix;
+
+        await insertReviewRecord({
+          customer_name: labelName.slice(0, 60),
+          game_name: meta.game_name || "",
+          rating: Number(meta.rating) || 5,
+          review_text:
+            (meta.review_text || "เครดิตซื้อ-ขายจริง ส่งไว ปลอดภัย 100% ♡").trim(),
+          image_url: uploaded.url,
+          published: Boolean(meta.published),
+        });
+        successCount += 1;
+      } catch (err) {
+        lastError = err.message || "อัปโหลดบางไฟล์ไม่สำเร็จ";
+      }
+      onProgress?.(i + 1, files.length);
+    }
+
+    await loadData(true);
+    setLoading(false);
+
+    if (successCount > 0) {
+      const savedText =
+        totalOrig > 0
+          ? ` • บีบอัด WebP รวม ${formatBytes(totalOrig)} → ${formatBytes(totalFinal)}`
+          : "";
+      setNotice(
+        `อัปโหลดสลิปเครดิตสำเร็จ ${successCount}/${files.length} รูป ♡${savedText}${
+          lastError ? ` (บางไฟล์ผิดพลาด: ${lastError})` : ""
+        }`
+      );
+      return true;
+    }
+    setNotice(lastError || "ไม่สามารถอัปโหลดชุดสลิปได้");
+    return false;
   }
 
   async function handleSignIn(loginName, password) {
@@ -283,16 +573,49 @@ export default function App() {
       .update({ published })
       .eq("id", id);
     setNotice(
-      error ? error.message : published ? "อนุมัติเผยแพร่รีวิวแล้ว" : "ซ่อนรีวิวแล้ว"
+      error
+        ? error.message
+        : published
+          ? "อนุมัติเผยแพร่รีวิวแล้ว ♡"
+          : "ซ่อนรีวิวแล้ว"
     );
-    await loadData();
+    await loadData(true);
+  }
+
+  async function handleTogglePinReview(id, nextPinned) {
+    const nextIds = nextPinned
+      ? [id, ...pinnedReviewIds.filter((pid) => pid !== id)]
+      : pinnedReviewIds.filter((pid) => pid !== id);
+
+    // Always store in site_settings.theme.pinnedReviewIds (100% compatible with existing schema)
+    const settingsErr = await persistPinnedIds(nextIds);
+
+    // Best-effort sync to reviews.is_pinned column if migration has been applied
+    await supabase
+      .from("reviews")
+      .update({ is_pinned: nextPinned })
+      .eq("id", id)
+      .then(() => {})
+      .catch(() => {});
+
+    setNotice(
+      settingsErr
+        ? settingsErr.message
+        : nextPinned
+          ? "ปักหมุดรีวิวนี้ไว้ด้านบนสุดแล้ว ♡"
+          : "ถอนหมุดรีวิวแล้ว"
+    );
+    await loadData(true);
   }
 
   async function handleDeleteReview(id) {
     if (!window.confirm("ต้องการลบรีวิวนี้ใช่ไหม?")) return;
     const { error } = await supabase.from("reviews").delete().eq("id", id);
+    if (!error && pinnedReviewIds.includes(id)) {
+      await persistPinnedIds(pinnedReviewIds.filter((pid) => pid !== id));
+    }
     setNotice(error ? error.message : "ลบรีวิวเรียบร้อยแล้ว");
-    await loadData();
+    await loadData(true);
   }
 
   async function handleSaveContact(contactData, editingId) {
@@ -306,20 +629,49 @@ export default function App() {
           .from("contacts")
           .insert({ ...contactData, sort_order: contacts.length });
     setNotice(
-      result.error ? result.error.message : "บันทึกช่องทางติดต่อเรียบร้อยแล้ว"
+      result.error ? result.error.message : "บันทึกช่องทางติดต่อเรียบร้อยแล้ว ♡"
     );
     if (!result.error) {
-      await loadData();
+      await loadData(true);
     }
     setLoading(false);
     return !result.error;
+  }
+
+  async function handleReorderContact(index, delta) {
+    const targetIndex = index + delta;
+    if (targetIndex < 0 || targetIndex >= contacts.length) return;
+    setLoading(true);
+    const reordered = [...contacts];
+    const [moved] = reordered.splice(index, 1);
+    reordered.splice(targetIndex, 0, moved);
+
+    // Optimistic UI update
+    setContacts(reordered);
+
+    try {
+      await Promise.all(
+        reordered.map((item, sortIdx) =>
+          supabase
+            .from("contacts")
+            .update({ sort_order: sortIdx })
+            .eq("id", item.id)
+        )
+      );
+      setNotice("จัดลำดับช่องทางติดต่อเรียบร้อยแล้ว ♡");
+      await loadData(true);
+    } catch (err) {
+      setNotice(err.message || "จัดลำดับไม่สำเร็จ");
+      await loadData(true);
+    }
+    setLoading(false);
   }
 
   async function handleDeleteContact(id) {
     if (!window.confirm("ต้องการลบช่องทางติดต่อนี้ใช่ไหม?")) return;
     const { error } = await supabase.from("contacts").delete().eq("id", id);
     setNotice(error ? error.message : "ลบช่องทางติดต่อแล้ว");
-    await loadData();
+    await loadData(true);
   }
 
   async function handleToggleShop() {
@@ -335,7 +687,7 @@ export default function App() {
     setSettings((v) => ({ ...v, is_open: next }));
     setNotice(
       next
-        ? "เปลี่ยนสถานะเป็น เปิดร้าน แล้ว"
+        ? "เปลี่ยนสถานะเป็น เปิดร้าน แล้ว ♡"
         : "เปลี่ยนสถานะเป็น ปิดร้านชั่วคราว แล้ว"
     );
   }
@@ -346,20 +698,27 @@ export default function App() {
     try {
       const next = { ...settings, id: 1 };
       if (next.logo_file) {
-        next.logo_url = await upload(next.logo_file, "shop-images", "admin");
+        const compressedLogo = await processLogoImage(next.logo_file);
+        next.logo_url = await uploadRawFile(
+          compressedLogo,
+          "shop-images",
+          "admin"
+        );
       }
       delete next.logo_file;
       const { error } = await supabase.from("site_settings").upsert(next);
       if (error) throw error;
       setSettings(next);
-      setNotice("บันทึกข้อมูลร้านค้าเรียบร้อยแล้ว");
+      setNotice("บันทึกข้อมูลร้านค้าเรียบร้อยแล้ว ♡");
     } catch (err) {
       setNotice(err.message || "บันทึกข้อมูลไม่สำเร็จ");
     }
     setLoading(false);
   }
 
-  async function handleSaveTheme() {
+  async function handleSaveThemeSettings(
+    successMsg = "บันทึกการตั้งค่าเรียบร้อยแล้ว ♡"
+  ) {
     setLoading(true);
     const { logo_file, ...toSave } = settings;
     const payload = {
@@ -370,12 +729,46 @@ export default function App() {
         themeVersion: 3,
         style: activeThemeStyle,
         accentColor: activeAccentColor,
+        watermark: watermarkConfig,
+        pinnedReviewIds,
       },
     };
     const { error } = await supabase.from("site_settings").upsert(payload);
-    setNotice(
-      error ? error.message : "บันทึกสไตล์ธีมและสีหลักเรียบร้อยแล้ว ♡"
-    );
+    setNotice(error ? error.message : successMsg);
+    setLoading(false);
+  }
+
+  async function handleTestWebhook() {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/notify-review", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          test: true,
+          store_name: storeName,
+          admin_url: `${window.location.origin}/admin`,
+        }),
+      });
+      const data = await res.json();
+      if (data?.sent) {
+        const channels = [
+          data.discord ? "Discord" : null,
+          data.telegram ? "Telegram" : null,
+        ]
+          .filter(Boolean)
+          .join(" & ");
+        setNotice(`ส่งข้อความทดสอบเข้า ${channels} สำเร็จแล้ว ♡`);
+      } else {
+        setNotice(
+          "ยังไม่ได้ตั้งค่า DISCORD_WEBHOOK_URL หรือ TELEGRAM_BOT_TOKEN ใน Vercel Environment Variables"
+        );
+      }
+    } catch {
+      setNotice(
+        "ทดสอบ Webhook ได้หลังจาก Deploy บน Vercel และตั้งค่า Environment Variables แล้ว"
+      );
+    }
     setLoading(false);
   }
 
@@ -384,14 +777,15 @@ export default function App() {
     navigate("home");
   }
 
-  // Resolve active store identity & theme variables
-  const storeName = settings.shop_name?.trim() || siteConfig.storeName;
-  const tagline = settings.tagline?.trim() || siteConfig.tagline;
-  const activeThemeStyle =
-    THEME_PRESETS[settings.theme?.style]?.id || siteConfig.themeStyle;
-  const activeAccentColor =
-    settings.theme?.accentColor || siteConfig.accentColor;
-  const accentRgb = hexToRgbString(activeAccentColor);
+  async function handleQuickCopy(key, text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedQuick(key);
+      setTimeout(() => setCopiedQuick(""), 2200);
+    } catch {
+      // Ignore clipboard failures
+    }
+  }
 
   useEffect(() => {
     document.title = `${storeName} ♡ Verified Credits & Contact Hub`;
@@ -402,11 +796,16 @@ export default function App() {
     "--accent-rgb": accentRgb,
   };
 
-  // Published reviews & dynamic trust stats
-  const publishedReviews = useMemo(
-    () => reviews.filter((r) => r.published),
-    [reviews]
-  );
+  // Published reviews sorted with Pinned Reviews on top
+  const publishedReviews = useMemo(() => {
+    const pub = reviews.filter((r) => r.published);
+    return [...pub].sort((a, b) => {
+      const aPinned = Boolean(a.is_pinned) || pinnedReviewIds.includes(a.id);
+      const bPinned = Boolean(b.is_pinned) || pinnedReviewIds.includes(b.id);
+      if (aPinned !== bPinned) return aPinned ? -1 : 1;
+      return new Date(b.created_at) - new Date(a.created_at);
+    });
+  }, [reviews, pinnedReviewIds]);
 
   const averageRating = useMemo(() => {
     if (!publishedReviews.length) return "5.0";
@@ -483,6 +882,8 @@ export default function App() {
     return items;
   }, [publishedReviews.length, proofCount, gameFilters]);
 
+  const lightboxGallery = page === "admin" ? reviews : filteredReviews;
+
   return (
     <MotionConfig reducedMotion="user">
       <div className={`hub-root theme-${activeThemeStyle}`} style={themeVars}>
@@ -511,7 +912,11 @@ export default function App() {
                   className="avatar-charm avatar-charm-left"
                   aria-hidden="true"
                   animate={{ y: [0, -6, 0], rotate: [-8, 6, -8] }}
-                  transition={{ duration: 4.2, repeat: Infinity, ease: "easeInOut" }}
+                  transition={{
+                    duration: 4.2,
+                    repeat: Infinity,
+                    ease: "easeInOut",
+                  }}
                 >
                   ♡
                 </motion.span>
@@ -519,7 +924,12 @@ export default function App() {
                   className="avatar-charm avatar-charm-right"
                   aria-hidden="true"
                   animate={{ y: [0, 5, 0], scale: [1, 1.16, 1] }}
-                  transition={{ duration: 3.6, repeat: Infinity, ease: "easeInOut", delay: 0.6 }}
+                  transition={{
+                    duration: 3.6,
+                    repeat: Infinity,
+                    ease: "easeInOut",
+                    delay: 0.6,
+                  }}
                 >
                   ✦
                 </motion.span>
@@ -634,8 +1044,79 @@ export default function App() {
               )}
             </motion.header>
 
-            {/* 2. Contact Channels Section */}
-            <ContactHub contacts={displayContacts} />
+            {/* 2. Contact Channels Section + Quick Trust/Share Actions */}
+            {dataLoading ? (
+              <ContactSkeletons count={3} />
+            ) : (
+              <>
+                <ContactHub contacts={displayContacts} />
+
+                <motion.div
+                  className="quick-trust-bar"
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    type: "spring",
+                    stiffness: 300,
+                    damping: 22,
+                    delay: 0.34,
+                  }}
+                >
+                  <motion.button
+                    type="button"
+                    className="quick-chip quick-chip-highlight"
+                    whileHover={{ y: -2 }}
+                    whileTap={{ scale: 0.96 }}
+                    onClick={() => setAntiScamOpen(true)}
+                  >
+                    <ShieldAlert size={14} />
+                    <span>เช็กช่องทางแท้ &amp; เรทค่ากลาง</span>
+                  </motion.button>
+
+                  {quickCopyValue && (
+                    <motion.button
+                      type="button"
+                      className="quick-chip"
+                      whileHover={{ y: -2 }}
+                      whileTap={{ scale: 0.96 }}
+                      onClick={() => handleQuickCopy("id", quickCopyValue)}
+                    >
+                      {copiedQuick === "id" ? (
+                        <Check size={14} />
+                      ) : (
+                        <Copy size={14} />
+                      )}
+                      <span>
+                        {copiedQuick === "id"
+                          ? "คัดลอก ID แล้ว ♡"
+                          : `คัดลอก ${quickCopyLabel}`}
+                      </span>
+                    </motion.button>
+                  )}
+
+                  <motion.button
+                    type="button"
+                    className="quick-chip"
+                    whileHover={{ y: -2 }}
+                    whileTap={{ scale: 0.96 }}
+                    onClick={() =>
+                      handleQuickCopy("share", window.location.origin)
+                    }
+                  >
+                    {copiedQuick === "share" ? (
+                      <Check size={14} />
+                    ) : (
+                      <Share2 size={14} />
+                    )}
+                    <span>
+                      {copiedQuick === "share"
+                        ? "คัดลอกลิงก์แล้ว ♡"
+                        : "แชร์ลิงก์เครดิต"}
+                    </span>
+                  </motion.button>
+                </motion.div>
+              </>
+            )}
 
             {/* 3. Reviews & Credits Gallery */}
             <section
@@ -748,8 +1229,10 @@ export default function App() {
                 )}
               </div>
 
-              {/* Responsive Masonry / 2-3 Column Grid */}
-              {visibleReviews.length > 0 ? (
+              {/* Skeletons or Responsive Masonry Gallery */}
+              {dataLoading ? (
+                <ReviewSkeletons count={6} />
+              ) : visibleReviews.length > 0 ? (
                 <>
                   <div className="reviews-masonry">
                     {visibleReviews.map((review, idx) => (
@@ -757,7 +1240,15 @@ export default function App() {
                         key={review.id}
                         review={review}
                         index={idx}
+                        isPinned={
+                          Boolean(review.is_pinned) ||
+                          pinnedReviewIds.includes(review.id)
+                        }
                         onOpenLightbox={setLightboxReview}
+                        onSelectGame={(game) => {
+                          setSelectedFilter(game);
+                          setShowAllReviews(false);
+                        }}
                       />
                     ))}
                   </div>
@@ -848,22 +1339,29 @@ export default function App() {
           (session ? (
             <AdminDashboard
               storeName={storeName}
+              tagline={tagline}
               reviews={reviews}
+              pinnedReviewIds={pinnedReviewIds}
               contacts={contacts}
               settings={settings}
               setSettings={setSettings}
               activeThemeStyle={activeThemeStyle}
               activeAccentColor={activeAccentColor}
+              watermarkConfig={watermarkConfig}
               loading={loading}
               notice={notice}
               onCreateAdminReview={handleCreateAdminReview}
+              onBulkUploadReviews={handleBulkUploadReviews}
               onModerateReview={handleModerateReview}
+              onTogglePinReview={handleTogglePinReview}
               onDeleteReview={handleDeleteReview}
               onSaveContact={handleSaveContact}
+              onReorderContact={handleReorderContact}
               onDeleteContact={handleDeleteContact}
               onToggleShop={handleToggleShop}
               onSaveSettings={handleSaveSettings}
-              onSaveTheme={handleSaveTheme}
+              onSaveThemeSettings={handleSaveThemeSettings}
+              onTestWebhook={handleTestWebhook}
               onOpenLightbox={setLightboxReview}
               onSignOut={handleSignOut}
               onBackHome={() => navigate("home")}
@@ -879,9 +1377,11 @@ export default function App() {
             />
           ))}
 
-        {/* Full-Screen Proof Image Lightbox Modal */}
+        {/* Full-Screen Swipeable Proof Image Lightbox Modal */}
         <LightboxModal
           review={lightboxReview}
+          gallery={lightboxGallery}
+          onSelectReview={setLightboxReview}
           onClose={() => setLightboxReview(null)}
         />
 
@@ -892,6 +1392,22 @@ export default function App() {
           onSubmit={handleSubmitCustomerReview}
           loading={loading}
           message={reviewMessage}
+          watermarkActive={
+            Boolean(watermarkConfig.enabled) &&
+            watermarkConfig.applyToCustomerUploads !== false
+          }
+        />
+
+        {/* Anti-Scam Official Verification & Middleman Rate Card Modal */}
+        <AntiScamModal
+          open={antiScamOpen}
+          onClose={() => setAntiScamOpen(false)}
+          storeName={storeName}
+          warningText={antiScamWarning}
+          rateCardText={rateCardText}
+          contacts={displayContacts}
+          quickCopyLabel={quickCopyLabel}
+          quickCopyValue={quickCopyValue}
         />
       </div>
     </MotionConfig>

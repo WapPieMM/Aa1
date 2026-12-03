@@ -821,7 +821,7 @@ img {
 .contact-hub {
   width: 100%;
   max-width: 448px;
-  margin: 0 auto 56px;
+  margin: 0 auto 16px;
 }
 
 .contact-stack {
@@ -2511,12 +2511,779 @@ img {
 }
 
 /* ==========================================================================
+   Pro Features: Quick Trust Bar, Pinned Badge, Skeletons, Lightbox Nav,
+   Anti-Scam Modal, Bulk Upload, Watermark Studio, Webhooks & QR Card
+   ========================================================================== */
+
+/* Quick Trust & Copy Action Bar below Contact Stack */
+.quick-trust-bar {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.quick-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-subtle);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--shadow-card), var(--highlight-top);
+  transition: color 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.quick-chip:hover {
+  color: var(--accent);
+  border-color: var(--border-hover);
+  background: var(--bg-surface-hover);
+}
+
+.quick-chip-highlight {
+  color: var(--accent);
+  border-color: rgba(var(--accent-rgb), 0.32);
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.94),
+    rgba(var(--accent-rgb), 0.08)
+  );
+}
+
+.theme-dark-glassmorphism .quick-chip-highlight,
+.theme-tactical-gaming .quick-chip-highlight {
+  background: rgba(var(--accent-rgb), 0.14);
+}
+
+/* Pinned Review Badge & Card Highlight */
+.review-card.spotlight-card.is-pinned {
+  border-color: rgba(var(--accent-rgb), 0.42);
+  box-shadow:
+    0 18px 40px -16px rgba(var(--accent-rgb), 0.34),
+    var(--highlight-top);
+}
+
+.pinned-ribbon {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--accent), #fb923c);
+  box-shadow: 0 5px 14px -5px rgba(var(--accent-rgb), 0.55);
+}
+
+.review-game-tag {
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.review-game-tag:hover {
+  transform: translateY(-1px);
+  background: rgba(var(--accent-rgb), 0.2);
+}
+
+.status-pill.pinned {
+  gap: 4px;
+  background: rgba(var(--accent-rgb), 0.14);
+  color: var(--accent);
+}
+
+.is-pinned-btn {
+  border-color: rgba(var(--accent-rgb), 0.45);
+  color: var(--accent);
+}
+
+/* Game Tag Chip Selector & Safety Note inside Review Modals */
+.chip-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.preset-chip {
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-input);
+  border: 1.5px solid var(--border-subtle);
+  transition: all 0.16s ease;
+}
+
+.preset-chip:hover {
+  border-color: var(--border-hover);
+  color: var(--accent);
+}
+
+.preset-chip.active {
+  color: #ffffff;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.upload-safety-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #059669;
+}
+
+.theme-dark-glassmorphism .upload-safety-note,
+.theme-tactical-gaming .upload-safety-note {
+  color: #34d399;
+}
+
+/* Shimmering Pastel Skeleton Loaders */
+.skeleton-shimmer {
+  display: block;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(var(--accent-rgb), 0.08) 0%,
+    rgba(255, 255, 255, 0.8) 50%,
+    rgba(var(--accent-rgb), 0.08) 100%
+  );
+  background-size: 220% 100%;
+  animation: skeletonShimmer 1.5s ease-in-out infinite;
+}
+
+.theme-dark-glassmorphism .skeleton-shimmer,
+.theme-tactical-gaming .skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.05) 0%,
+    rgba(255, 255, 255, 0.14) 50%,
+    rgba(255, 255, 255, 0.05) 100%
+  );
+  background-size: 220% 100%;
+}
+
+@keyframes skeletonShimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+.skeleton-contact-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 70px;
+  padding: 13px 17px;
+  border-radius: var(--radius-btn);
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-subtle);
+}
+
+.skeleton-circle {
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  flex: none;
+}
+
+.skeleton-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.skeleton-line {
+  height: 12px;
+}
+
+.skeleton-line.short {
+  height: 9px;
+}
+
+.skeleton-line.w-35 {
+  width: 35%;
+}
+
+.skeleton-line.w-55 {
+  width: 55%;
+}
+
+.skeleton-line.w-60 {
+  width: 60%;
+}
+
+.skeleton-line.w-85 {
+  width: 85%;
+}
+
+.skeleton-line.w-100 {
+  width: 100%;
+}
+
+.skeleton-review-card {
+  break-inside: avoid;
+  -webkit-column-break-inside: avoid;
+  margin-bottom: 18px;
+  padding: 20px;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.skeleton-review-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.skeleton-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.skeleton-pill {
+  width: 68px;
+  height: 22px;
+  flex: none;
+}
+
+.skeleton-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.skeleton-photo {
+  width: 100%;
+  height: 170px;
+  border-radius: 14px;
+}
+
+/* Swipeable Lightbox Prev/Next Arrows & Counter */
+.lightbox-stage {
+  position: relative;
+}
+
+.lightbox-image {
+  cursor: grab;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.lightbox-image:active {
+  cursor: grabbing;
+}
+
+.lightbox-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--text-primary);
+  border: 1.5px solid var(--border-hover);
+  box-shadow: 0 10px 24px rgba(74, 53, 68, 0.22);
+}
+
+.theme-dark-glassmorphism .lightbox-nav,
+.theme-tactical-gaming .lightbox-nav {
+  background: rgba(15, 23, 42, 0.88);
+  color: #ffffff;
+}
+
+.lightbox-nav-prev {
+  left: 14px;
+}
+
+.lightbox-nav-next {
+  right: 14px;
+}
+
+.lightbox-counter {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.12);
+}
+
+.lightbox-game-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.12);
+}
+
+.lightbox-swipe-hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* Anti-Scam & Rate Card Modal */
+.antiscam-panel {
+  width: min(560px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.scam-alert-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: rgba(244, 63, 94, 0.07);
+  border: 1.5px solid rgba(244, 63, 94, 0.22);
+}
+
+.scam-alert-icon {
+  flex: none;
+  color: #e11d48;
+  margin-top: 2px;
+}
+
+.scam-alert-box strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 13.5px;
+  color: var(--text-primary);
+}
+
+.scam-alert-box p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+}
+
+.verified-channels-block h3,
+.rate-card-block h3 {
+  margin: 0 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.verified-channels-block h3 svg,
+.rate-card-block h3 svg {
+  color: var(--accent);
+}
+
+.verified-channels-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.verified-channel-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--bg-input);
+  border: 1.5px solid var(--border-subtle);
+  transition: border-color 0.18s ease, transform 0.18s ease;
+}
+
+.verified-channel-link:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.verified-channel-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+  flex: none;
+}
+
+.verified-channel-url {
+  font-size: 12px;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+.verified-channel-ext {
+  flex: none;
+  color: var(--accent);
+}
+
+.rate-card-block {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--bg-input);
+  border: 1.5px solid var(--border-subtle);
+}
+
+.rate-card-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+}
+
+.modal-copy-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.modal-copy-actions > button {
+  flex: 1;
+  min-width: 180px;
+}
+
+/* Admin: Upload Mode Toggle & Bulk Slip Upload */
+.mode-toggle-group {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--bg-input);
+  border: 1.5px solid var(--border-subtle);
+  gap: 4px;
+}
+
+.mode-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  transition: all 0.18s ease;
+}
+
+.mode-toggle-btn.active {
+  background: var(--accent);
+  color: #ffffff;
+  box-shadow: 0 5px 14px -5px rgba(var(--accent-rgb), 0.55);
+}
+
+.inline-checks {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.bulk-dropzone {
+  min-height: 62px;
+  justify-content: center;
+  border-style: dashed;
+}
+
+.bulk-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 10px;
+}
+
+.bulk-thumb-card {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1.5px solid var(--border-subtle);
+  background: var(--bg-input);
+}
+
+.bulk-thumb-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.bulk-thumb-remove {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(15, 23, 42, 0.78);
+  color: #ffffff;
+}
+
+.bulk-progress-bar {
+  position: relative;
+  height: 36px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--bg-input);
+  border: 1.5px solid var(--border-subtle);
+  display: grid;
+  place-items: center;
+}
+
+.bulk-progress-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.28), rgba(251, 146, 60, 0.28));
+  transition: width 0.25s ease;
+}
+
+.bulk-progress-bar span {
+  position: relative;
+  z-index: 1;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+/* Admin: Contact Reorder Controls */
+.contact-order-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: none;
+}
+
+.order-btn {
+  width: 28px;
+  height: 26px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  transition: all 0.15s ease;
+}
+
+.order-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.order-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* Admin: Watermark Studio & Live Canvas Preview */
+.switch-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--bg-input);
+  border: 1.5px solid var(--border-subtle);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.switch-pill input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+
+.watermark-studio-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.range-slider {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+  margin-top: 6px;
+}
+
+.watermark-preview-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--bg-input);
+  border: 1.5px solid var(--border-subtle);
+}
+
+.watermark-preview-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.watermark-preview-label small {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(var(--accent-rgb), 0.12);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.watermark-preview-canvas {
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  border: 1.5px solid var(--border-subtle);
+  box-shadow: 0 10px 24px -12px rgba(74, 53, 68, 0.2);
+}
+
+.watermark-preview-note {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+/* Admin: Webhook Notification Status */
+.webhook-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.webhook-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-input);
+  border: 1.5px solid var(--border-subtle);
+}
+
+.webhook-chip.connected {
+  color: #059669;
+  border-color: rgba(16, 185, 129, 0.3);
+  background: rgba(16, 185, 129, 0.1);
+}
+
+.webhook-guide code {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(var(--accent-rgb), 0.12);
+  font-size: 11.5px;
+}
+
+/* Admin: QR Code Share Card */
+.qr-layout {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.qr-preview-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 20px;
+  background: #ffffff;
+  border: 1.5px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+}
+
+.qr-canvas {
+  border-radius: 12px;
+}
+
+.qr-url-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #83697c;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qr-actions-col {
+  flex: 1;
+  min-width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.qr-tip {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--text-secondary);
+}
+
+/* ==========================================================================
    Responsive Breakpoints & Reduced Motion Accessibility
    ========================================================================== */
 
 @media (max-width: 980px) {
   .reviews-masonry {
     column-count: 2;
+  }
+
+  .watermark-studio-grid {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -2539,7 +3306,11 @@ img {
   }
 
   .contact-hub {
-    margin-bottom: 44px;
+    margin-bottom: 14px;
+  }
+
+  .quick-trust-bar {
+    margin-bottom: 40px;
   }
 
   .reviews-masonry {
@@ -2568,8 +3339,30 @@ img {
     align-items: stretch;
   }
 
+  .contact-order-btns {
+    flex-direction: row;
+  }
+
   .admin-review-actions {
     justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
+  .lightbox-nav {
+    width: 36px;
+    height: 36px;
+  }
+
+  .lightbox-nav-prev {
+    left: 8px;
+  }
+
+  .lightbox-nav-next {
+    right: 8px;
+  }
+
+  .qr-layout {
+    justify-content: center;
   }
 }
 
@@ -2581,7 +3374,8 @@ img {
   .avatar-ambient-halo,
   .avatar-ring-beam,
   .btn-beam-border::before,
-  .btn-shimmer-sweep {
+  .btn-shimmer-sweep,
+  .skeleton-shimmer {
     animation: none !important;
   }
 }

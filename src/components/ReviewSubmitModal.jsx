@@ -1,15 +1,24 @@
 import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ImagePlus, Send, X } from "lucide-react";
+import { ImagePlus, Send, ShieldCheck, X } from "lucide-react";
+import { siteConfig } from "../config/site";
 import { Stars } from "./Stars";
 
 const initialForm = {
   customer_name: "",
+  game_name: "",
   rating: 5,
   review_text: "",
 };
 
-export function ReviewSubmitModal({ open, onClose, onSubmit, loading, message }) {
+export function ReviewSubmitModal({
+  open,
+  onClose,
+  onSubmit,
+  loading,
+  message,
+  watermarkActive = false,
+}) {
   const [form, setForm] = useState(initialForm);
   const [file, setFile] = useState(null);
 
@@ -31,6 +40,7 @@ export function ReviewSubmitModal({ open, onClose, onSubmit, loading, message })
     e.preventDefault();
     const ok = await onSubmit({
       customer_name: form.customer_name,
+      game_name: form.game_name,
       rating: form.rating,
       review_text: form.review_text,
       file,
@@ -66,7 +76,7 @@ export function ReviewSubmitModal({ open, onClose, onSubmit, loading, message })
             transition={{
               type: "spring",
               stiffness: 340,
-              damping: 28,
+              damping: 26,
               mass: 0.85,
             }}
             onClick={(e) => e.stopPropagation()}
@@ -74,7 +84,7 @@ export function ReviewSubmitModal({ open, onClose, onSubmit, loading, message })
             <div className="modal-header">
               <div>
                 <p className="eyebrow">VERIFIED CUSTOMER FEEDBACK</p>
-                <h2>ฝากรีวิวให้ร้าน</h2>
+                <h2>ฝากรีวิวให้ร้าน ♡</h2>
               </div>
               <motion.button
                 type="button"
@@ -89,7 +99,7 @@ export function ReviewSubmitModal({ open, onClose, onSubmit, loading, message })
             </div>
 
             <p className="modal-desc">
-              แชร์ประสบการณ์ซื้อ-ขายหรือใช้บริการกลาง รีวิวจะแสดงบนหน้าเว็บหลังร้านตรวจสอบเรียบร้อย
+              แชร์ประสบการณ์ซื้อ-ขายหรือใช้บริการกลาง รีวิวจะแสดงบนหน้าเว็บหลังร้านตรวจสอบเรียบร้อยค่ะ
             </p>
 
             <form className="hub-form" onSubmit={handleSubmit}>
@@ -110,6 +120,41 @@ export function ReviewSubmitModal({ open, onClose, onSubmit, loading, message })
                   placeholder="เช่น คุณบอส / Anonymous"
                 />
               </label>
+
+              <div className="field">
+                <span>
+                  เกม / ประเภทบริการ <small>(ไม่บังคับ)</small>
+                </span>
+                <div className="chip-selector">
+                  {siteConfig.gamePresets.map((game) => (
+                    <button
+                      key={game}
+                      type="button"
+                      className={`preset-chip ${form.game_name === game ? "active" : ""}`}
+                      onClick={() =>
+                        setForm((prev) => ({
+                          ...prev,
+                          game_name: prev.game_name === game ? "" : game,
+                        }))
+                      }
+                    >
+                      {game}
+                    </button>
+                  ))}
+                </div>
+                <input
+                  type="text"
+                  maxLength={40}
+                  value={form.game_name}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      game_name: e.target.value,
+                    }))
+                  }
+                  placeholder="หรือพิมพ์ชื่อเกมเอง เช่น PUBG, Valorant..."
+                />
+              </div>
 
               <fieldset className="rating-fieldset">
                 <legend>ให้คะแนนความประทับใจ</legend>
@@ -142,7 +187,7 @@ export function ReviewSubmitModal({ open, onClose, onSubmit, loading, message })
               <label className="field">
                 <span>
                   แนบรูปสลิป / แชทเครดิต{" "}
-                  <small>(ไม่บังคับ · JPG / PNG / WEBP ไม่เกิน 5 MB)</small>
+                  <small>(ไม่บังคับ · ย่อเป็น WebP อัตโนมัติ)</small>
                 </span>
                 <div className="file-upload-box">
                   <ImagePlus size={18} />
@@ -153,6 +198,12 @@ export function ReviewSubmitModal({ open, onClose, onSubmit, loading, message })
                     onChange={(e) => setFile(e.target.files?.[0] || null)}
                   />
                 </div>
+                {watermarkActive && (
+                  <span className="upload-safety-note">
+                    <ShieldCheck size={13} />
+                    ระบบจะประทับลายน้ำร้านบนรูปสลิปให้อัตโนมัติเพื่อป้องกันมิจฉาชีพแอบอ้าง
+                  </span>
+                )}
               </label>
 
               <motion.button
@@ -163,7 +214,7 @@ export function ReviewSubmitModal({ open, onClose, onSubmit, loading, message })
               >
                 <Send size={16} />
                 <span>
-                  {loading ? "กำลังส่งรีวิว..." : "ส่งรีวิวให้ร้านตรวจสอบ"}
+                  {loading ? "กำลังส่งรีวิว..." : "ส่งรีวิวให้ร้านตรวจสอบ ♡"}
                 </span>
               </motion.button>
 

@@ -26,10 +26,14 @@ create table if not exists public.reviews(
  customer_name text not null default 'Anonymous' check(char_length(customer_name) between 1 and 60),
  rating integer not null default 5 check(rating between 1 and 5),
  review_text text not null check(char_length(review_text) between 1 and 1000),
+ game_name text,
  image_url text,
+ is_pinned boolean not null default false,
  published boolean not null default false,
  created_at timestamptz not null default now()
 );
+alter table public.reviews add column if not exists game_name text;
+alter table public.reviews add column if not exists is_pinned boolean not null default false;
 alter table public.site_settings enable row level security;
 alter table public.contacts enable row level security;
 alter table public.reviews enable row level security;
