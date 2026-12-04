@@ -83,7 +83,7 @@ export function ReviewSubmitModal({
           >
             <div className="modal-header">
               <div>
-                <p className="eyebrow">VERIFIED CUSTOMER FEEDBACK</p>
+                <span className="section-sticker-tag">เขียนรีวิวให้ร้าน</span>
                 <h2>ฝากรีวิวให้ร้าน ♡</h2>
               </div>
               <motion.button

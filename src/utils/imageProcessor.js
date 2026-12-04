@@ -74,7 +74,7 @@ export function drawWatermarkOnCanvas(ctx, width, height, watermark = {}) {
 
   if (position === "tiled") {
     const fontSize = Math.max(16, Math.round(minSide * 0.052 * scale));
-    ctx.font = `700 ${fontSize}px "Fredoka", "Noto Sans Thai", sans-serif`;
+    ctx.font = `700 ${fontSize}px "Mitr", "Noto Sans Thai", sans-serif`;
     ctx.textAlign = "center";
     ctx.fillStyle = palette.fill;
     ctx.strokeStyle = palette.stroke;
@@ -101,7 +101,7 @@ export function drawWatermarkOnCanvas(ctx, width, height, watermark = {}) {
     }
   } else if (position === "diagonal") {
     const fontSize = Math.max(24, Math.round(minSide * 0.095 * scale));
-    ctx.font = `700 ${fontSize}px "Fredoka", "Noto Sans Thai", sans-serif`;
+    ctx.font = `700 ${fontSize}px "Mitr", "Noto Sans Thai", sans-serif`;
     ctx.textAlign = "center";
     ctx.fillStyle = palette.fill;
     ctx.strokeStyle = palette.stroke;
@@ -115,7 +115,7 @@ export function drawWatermarkOnCanvas(ctx, width, height, watermark = {}) {
     ctx.fillText(text, 0, 0);
   } else if (position === "center") {
     const fontSize = Math.max(22, Math.round(minSide * 0.085 * scale));
-    ctx.font = `700 ${fontSize}px "Fredoka", "Noto Sans Thai", sans-serif`;
+    ctx.font = `700 ${fontSize}px "Mitr", "Noto Sans Thai", sans-serif`;
     ctx.textAlign = "center";
     ctx.fillStyle = palette.fill;
     ctx.strokeStyle = palette.stroke;
@@ -128,7 +128,7 @@ export function drawWatermarkOnCanvas(ctx, width, height, watermark = {}) {
   } else {
     // bottom-right badge pill
     const fontSize = Math.max(15, Math.round(minSide * 0.044 * scale));
-    ctx.font = `700 ${fontSize}px "Fredoka", "Noto Sans Thai", sans-serif`;
+    ctx.font = `700 ${fontSize}px "Mitr", "Noto Sans Thai", sans-serif`;
     const metrics = ctx.measureText(text);
     const padX = Math.round(fontSize * 0.85);
     const padY = Math.round(fontSize * 0.48);

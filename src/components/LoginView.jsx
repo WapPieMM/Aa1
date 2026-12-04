@@ -32,7 +32,7 @@ export function LoginView({
         <div className="auth-badge">
           <LockKeyhole size={22} />
         </div>
-        <p className="eyebrow">ADMIN ACCESS</p>
+        <span className="section-sticker-tag auth-tag">สำหรับเจ้าของร้าน</span>
         <h1>เข้าสู่ระบบหลังบ้าน</h1>
         <p className="auth-sub">จัดการรีวิว เครดิต และช่องทางติดต่อของ {storeName}</p>
 

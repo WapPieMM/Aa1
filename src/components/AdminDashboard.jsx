@@ -213,7 +213,7 @@ export function AdminDashboard({
       ...prev,
       theme: {
         ...(prev.theme || {}),
-        themeVersion: 3,
+        themeVersion: 4,
         [key]: value,
       },
     }));
@@ -254,7 +254,7 @@ export function AdminDashboard({
     <main className="admin-shell">
       <header className="admin-topbar glass-panel">
         <div className="admin-topbar-title">
-          <p className="eyebrow">ADMIN CONTROL PANEL</p>
+          <span className="section-sticker-tag">ระบบจัดการหน้าร้าน</span>
           <h1>จัดการร้าน {storeName} ♡</h1>
         </div>
         <div className="admin-topbar-actions">

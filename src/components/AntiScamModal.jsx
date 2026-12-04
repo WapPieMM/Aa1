@@ -73,8 +73,8 @@ export function AntiScamModal({
           >
             <div className="modal-header">
               <div>
-                <p className="eyebrow">OFFICIAL VERIFICATION &amp; RATES</p>
-                <h2>เช็กช่องทางแท้ &amp; เงื่อนไขร้าน</h2>
+                <span className="section-sticker-tag">ตรวจสอบก่อนโอนเงิน</span>
+                <h2>เช็กช่องทางแท้ &amp; เรทค่ากลาง</h2>
               </div>
               <motion.button
                 type="button"

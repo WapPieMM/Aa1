@@ -5,8 +5,10 @@ import {
   Check,
   Copy,
   Image as ImageIcon,
+  LayoutGrid,
   LockKeyhole,
   PenLine,
+  Rows3,
   Search,
   Share2,
   ShieldAlert,
@@ -38,7 +40,7 @@ const defaultSettings = {
   cover_url: "",
   is_open: true,
   theme: {
-    themeVersion: 3,
+    themeVersion: 4,
     style: siteConfig.themeStyle,
     accentColor: siteConfig.accentColor,
     shopDetails: "",
@@ -142,9 +144,10 @@ export default function App() {
   const [lightboxReview, setLightboxReview] = useState(null);
   const [copiedQuick, setCopiedQuick] = useState("");
 
-  // Gallery search & filter states
+  // Gallery search, filter & view mode states
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedFilter, setSelectedFilter] = useState("all");
+  const [viewMode, setViewMode] = useState("cards"); // "cards" | "slips"
   const [showAllReviews, setShowAllReviews] = useState(false);
 
   function navigate(nextPage) {
@@ -208,7 +211,7 @@ export default function App() {
             ? siteConfig.tagline
             : s.tagline;
         const incomingTheme = s.theme || {};
-        const useV3Theme = Number(incomingTheme.themeVersion) >= 3;
+        const useV4Theme = Number(incomingTheme.themeVersion) >= 4;
         setSettings({
           ...defaultSettings,
           ...s,
@@ -217,10 +220,10 @@ export default function App() {
           theme: {
             ...defaultSettings.theme,
             ...incomingTheme,
-            style: useV3Theme
+            style: useV4Theme
               ? incomingTheme.style || siteConfig.themeStyle
               : siteConfig.themeStyle,
-            accentColor: useV3Theme
+            accentColor: useV4Theme
               ? incomingTheme.accentColor || siteConfig.accentColor
               : siteConfig.accentColor,
             watermark: {
@@ -357,7 +360,7 @@ export default function App() {
       id: 1,
       theme: {
         ...(toSave.theme || {}),
-        themeVersion: 3,
+        themeVersion: 4,
         pinnedReviewIds: nextIds,
       },
     };
@@ -726,7 +729,7 @@ export default function App() {
       id: 1,
       theme: {
         ...(toSave.theme || {}),
-        themeVersion: 3,
+        themeVersion: 4,
         style: activeThemeStyle,
         accentColor: activeAccentColor,
         watermark: watermarkConfig,
@@ -788,7 +791,7 @@ export default function App() {
   }
 
   useEffect(() => {
-    document.title = `${storeName} ♡ Verified Credits & Contact Hub`;
+    document.title = `${storeName} ♡ เช็กเครดิตและช่องทางติดต่อแท้`;
   }, [storeName]);
 
   const themeVars = {
@@ -858,9 +861,16 @@ export default function App() {
     });
   }, [publishedReviews, searchQuery, selectedFilter]);
 
+  const displayedFiltered = useMemo(() => {
+    if (viewMode === "slips") {
+      return filteredReviews.filter((r) => Boolean(r.proof_image || r.image_url));
+    }
+    return filteredReviews;
+  }, [filteredReviews, viewMode]);
+
   const visibleReviews = showAllReviews
-    ? filteredReviews
-    : filteredReviews.slice(0, 12);
+    ? displayedFiltered
+    : displayedFiltered.slice(0, 12);
 
   const displayContacts = supabaseReady ? contacts : siteConfig.previewContacts;
   const currentYear = new Date().getFullYear();
@@ -882,7 +892,7 @@ export default function App() {
     return items;
   }, [publishedReviews.length, proofCount, gameFilters]);
 
-  const lightboxGallery = page === "admin" ? reviews : filteredReviews;
+  const lightboxGallery = page === "admin" ? reviews : displayedFiltered;
 
   return (
     <MotionConfig reducedMotion="user">
@@ -900,90 +910,63 @@ export default function App() {
 
         {page === "home" && (
           <div className="hub-container">
-            {/* 1. Profile & Trust Header with Staggered Spring Entrance */}
+            {/* 1. Japanese Stationery Notebook Profile Card */}
             <motion.header
-              className="profile-header"
+              className="notebook-profile-card"
               variants={heroContainerVariants}
               initial="hidden"
               animate="visible"
             >
-              <motion.div className="avatar-shell" variants={heroItemVariants}>
-                <motion.span
-                  className="avatar-charm avatar-charm-left"
-                  aria-hidden="true"
-                  animate={{ y: [0, -6, 0], rotate: [-8, 6, -8] }}
-                  transition={{
-                    duration: 4.2,
-                    repeat: Infinity,
-                    ease: "easeInOut",
-                  }}
+              {/* Translucent Washi Tape pinned on top */}
+              <span className="notebook-washi-tape" aria-hidden="true" />
+
+              {/* Pastel Gingham Banner Strip + Café Open/Closed Signboard */}
+              <div className="notebook-cover-strip">
+                <span
+                  className={`cafe-signboard ${settings.is_open ? "is-open" : "is-closed"}`}
                 >
-                  ♡
-                </motion.span>
-                <motion.span
-                  className="avatar-charm avatar-charm-right"
-                  aria-hidden="true"
-                  animate={{ y: [0, 5, 0], scale: [1, 1.16, 1] }}
-                  transition={{
-                    duration: 3.6,
-                    repeat: Infinity,
-                    ease: "easeInOut",
-                    delay: 0.6,
-                  }}
-                >
-                  ✦
-                </motion.span>
-                <motion.div
-                  className="avatar-levitate"
-                  animate={{ y: [0, -7, 0], rotate: [-1.2, 1.2, -1.2] }}
-                  transition={{
-                    duration: 5.2,
-                    repeat: Infinity,
-                    ease: "easeInOut",
-                  }}
-                >
-                  <span className="avatar-ambient-halo" aria-hidden="true" />
-                  <div className="avatar-ring">
-                    <span className="avatar-ring-beam" aria-hidden="true" />
-                    <div className="avatar-ring-core">
-                      {settings.logo_url ? (
-                        <img
-                          src={settings.logo_url}
-                          alt={storeName}
-                          className="avatar-img"
-                        />
-                      ) : (
-                        <div className="avatar-fallback" aria-hidden="true">
-                          {storeName.slice(0, 2).toUpperCase()}
-                        </div>
-                      )}
+                  <span className="sign-dot" aria-hidden="true" />
+                  <span>
+                    {settings.is_open ? "เปิดร้านอยู่ ♡" : "พักร้านชั่วคราว"}
+                  </span>
+                </span>
+              </div>
+
+              {/* Overlapping Sticker-Cut Avatar */}
+              <motion.div
+                className="notebook-avatar-wrap"
+                variants={heroItemVariants}
+              >
+                <div className="sticker-avatar-frame">
+                  {settings.logo_url ? (
+                    <img
+                      src={settings.logo_url}
+                      alt={storeName}
+                      className="avatar-img"
+                    />
+                  ) : (
+                    <div className="avatar-fallback" aria-hidden="true">
+                      {storeName.slice(0, 2).toUpperCase()}
                     </div>
-                  </div>
-                  <motion.span
-                    className="verified-avatar-badge"
+                  )}
+                  <span
+                    className="verified-sticker-seal"
                     title={siteConfig.verifiedLabel}
                     aria-label={siteConfig.verifiedLabel}
-                    initial={{ scale: 0.5, rotate: -20, opacity: 0 }}
-                    animate={{ scale: 1, rotate: 0, opacity: 1 }}
-                    transition={{
-                      type: "spring",
-                      stiffness: 380,
-                      damping: 20,
-                      delay: 0.25,
-                    }}
                   >
-                    <BadgeCheck size={18} strokeWidth={2.4} />
-                  </motion.span>
-                </motion.div>
+                    <BadgeCheck size={17} strokeWidth={2.5} />
+                  </span>
+                </div>
               </motion.div>
 
+              {/* Store Title & Handwritten-Feel Tagline */}
               <motion.div
                 className="profile-identity"
                 variants={heroItemVariants}
               >
                 <div className="store-name-row">
                   <h1 className="store-name">{storeName}</h1>
-                  <span className="verified-tag">
+                  <span className="verified-ink-badge">
                     <ShieldCheck size={13} />
                     <span>{siteConfig.verifiedLabel}</span>
                   </span>
@@ -991,94 +974,66 @@ export default function App() {
                 <p className="store-tagline">{tagline}</p>
               </motion.div>
 
+              {/* Tactile Rubber-Stamp Trust Stats */}
               <motion.div
-                className="trust-pills"
+                className="trust-stamps"
                 aria-label="สถิติความน่าเชื่อถือ"
                 variants={heroItemVariants}
               >
-                <motion.div
-                  className="trust-pill"
-                  whileHover={{ y: -2, scale: 1.02 }}
-                  transition={{ type: "spring", stiffness: 420, damping: 24 }}
-                >
-                  <ShieldCheck size={14} className="trust-pill-icon accent" />
+                <div className="trust-stamp">
+                  <ShieldCheck size={14} className="trust-stamp-icon accent" />
+                  <span>เครดิตยืนยัน</span>
                   <strong>
-                    {publishedReviews.length.toLocaleString("th-TH")}
+                    {publishedReviews.length.toLocaleString("th-TH")} รายการ
                   </strong>
-                  <span>รีวิวเครดิตยืนยันแล้ว</span>
-                </motion.div>
+                </div>
 
-                <motion.div
-                  className="trust-pill"
-                  whileHover={{ y: -2, scale: 1.02 }}
-                  transition={{ type: "spring", stiffness: 420, damping: 24 }}
-                >
+                <div className="trust-stamp">
                   <Star
                     size={14}
-                    className="trust-pill-icon star"
+                    className="trust-stamp-icon star"
                     fill="currentColor"
                   />
-                  <strong>{averageRating} ★</strong>
-                  <span>Rating</span>
-                </motion.div>
-
-                <motion.div
-                  className={`trust-pill status ${settings.is_open ? "is-open" : "is-closed"}`}
-                  whileHover={{ y: -2, scale: 1.02 }}
-                  transition={{ type: "spring", stiffness: 420, damping: 24 }}
-                >
-                  <span className="status-indicator" aria-hidden="true" />
-                  <span>
-                    {settings.is_open ? "เปิดให้บริการ" : "ปิดชั่วคราว"}
-                  </span>
-                </motion.div>
+                  <span>คะแนนเฉลี่ย</span>
+                  <strong>{averageRating} / 5.0</strong>
+                </div>
               </motion.div>
 
+              {/* Optional Shop Memo Note */}
               {settings.theme?.shopDetails?.trim() && (
                 <motion.div
-                  className="store-announcement glass-panel"
+                  className="store-memo-note"
                   variants={heroItemVariants}
                 >
+                  <span className="memo-note-pin" aria-hidden="true">
+                    โน้ตจากร้าน ✎
+                  </span>
                   <p>{settings.theme.shopDetails}</p>
                 </motion.div>
               )}
             </motion.header>
 
-            {/* 2. Contact Channels Section + Quick Trust/Share Actions */}
+            {/* 2. Contact Channels Sticker Hub + Quick Trust/Share Bar */}
             {dataLoading ? (
               <ContactSkeletons count={3} />
             ) : (
               <>
                 <ContactHub contacts={displayContacts} />
 
-                <motion.div
-                  className="quick-trust-bar"
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{
-                    type: "spring",
-                    stiffness: 300,
-                    damping: 22,
-                    delay: 0.34,
-                  }}
-                >
-                  <motion.button
+                <div className="quick-trust-bar">
+                  <button
                     type="button"
                     className="quick-chip quick-chip-highlight"
-                    whileHover={{ y: -2 }}
-                    whileTap={{ scale: 0.96 }}
                     onClick={() => setAntiScamOpen(true)}
                   >
                     <ShieldAlert size={14} />
                     <span>เช็กช่องทางแท้ &amp; เรทค่ากลาง</span>
-                  </motion.button>
+                  </button>
 
                   {quickCopyValue && (
-                    <motion.button
+                    <button
                       type="button"
                       className="quick-chip"
-                      whileHover={{ y: -2 }}
-                      whileTap={{ scale: 0.96 }}
                       onClick={() => handleQuickCopy("id", quickCopyValue)}
                     >
                       {copiedQuick === "id" ? (
@@ -1091,14 +1046,12 @@ export default function App() {
                           ? "คัดลอก ID แล้ว ♡"
                           : `คัดลอก ${quickCopyLabel}`}
                       </span>
-                    </motion.button>
+                    </button>
                   )}
 
-                  <motion.button
+                  <button
                     type="button"
                     className="quick-chip"
-                    whileHover={{ y: -2 }}
-                    whileTap={{ scale: 0.96 }}
                     onClick={() =>
                       handleQuickCopy("share", window.location.origin)
                     }
@@ -1111,53 +1064,71 @@ export default function App() {
                     <span>
                       {copiedQuick === "share"
                         ? "คัดลอกลิงก์แล้ว ♡"
-                        : "แชร์ลิงก์เครดิต"}
+                        : "แชร์หน้าเครดิต"}
                     </span>
-                  </motion.button>
-                </motion.div>
+                  </button>
+                </div>
               </>
             )}
 
-            {/* 3. Reviews & Credits Gallery */}
+            {/* 3. Notebook Reviews & Polaroid Credits Gallery */}
             <section
               className="reviews-section"
               id="reviews"
-              aria-label="รีวิวและเครดิตจากลูกค้า"
+              aria-label="สมุดรีวิวและเครดิตจากลูกค้า"
             >
-              <motion.div
-                className="reviews-header"
-                initial={{ opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.3 }}
-                transition={{ type: "spring", stiffness: 260, damping: 26 }}
-              >
+              <div className="reviews-header">
                 <div>
-                  <p className="eyebrow">VERIFIED CREDITS &amp; REVIEWS</p>
+                  <span className="section-sticker-tag">สมุดสะสมเครดิตร้าน</span>
                   <h2>
-                    รีวิว &amp; เครดิตจากลูกค้า
+                    รีวิวจากลูกค้าจริง
                     <span className="reviews-total-badge">
                       {publishedReviews.length}
                     </span>
                   </h2>
                 </div>
 
-                {supabaseReady && (
-                  <motion.button
-                    type="button"
-                    className="btn-glass write-review-btn"
-                    whileHover={{ y: -2 }}
-                    whileTap={{ scale: 0.96 }}
-                    transition={{ type: "spring", stiffness: 420, damping: 26 }}
-                    onClick={() => {
-                      setReviewMessage("");
-                      setSubmitModalOpen(true);
-                    }}
-                  >
-                    <PenLine size={15} />
-                    <span>ฝากรีวิว</span>
-                  </motion.button>
-                )}
-              </motion.div>
+                <div className="reviews-header-actions">
+                  {proofCount > 0 && (
+                    <div
+                      className="view-switch"
+                      role="group"
+                      aria-label="เลือกรูปแบบการแสดงรีวิว"
+                    >
+                      <button
+                        type="button"
+                        className={`view-switch-btn ${viewMode === "cards" ? "active" : ""}`}
+                        onClick={() => setViewMode("cards")}
+                      >
+                        <Rows3 size={14} />
+                        <span>การ์ดรีวิว</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`view-switch-btn ${viewMode === "slips" ? "active" : ""}`}
+                        onClick={() => setViewMode("slips")}
+                      >
+                        <LayoutGrid size={14} />
+                        <span>รวมรูปสลิป</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {supabaseReady && (
+                    <button
+                      type="button"
+                      className="btn-glass write-review-btn"
+                      onClick={() => {
+                        setReviewMessage("");
+                        setSubmitModalOpen(true);
+                      }}
+                    >
+                      <PenLine size={15} />
+                      <span>ฝากรีวิว</span>
+                    </button>
+                  )}
+                </div>
+              </div>
 
               {/* Search & Filter Controls */}
               <div className="reviews-controls">
@@ -1174,7 +1145,7 @@ export default function App() {
                       setSearchQuery(e.target.value);
                       setShowAllReviews(false);
                     }}
-                    placeholder="ค้นหารีวิว ชื่อลูกค้า หรือเกม..."
+                    placeholder="ค้นหารีวิว ชื่อลูกค้า หรือชื่อเกม..."
                     aria-label="ค้นหารีวิว"
                   />
                   {searchQuery && (
@@ -1229,17 +1200,22 @@ export default function App() {
                 )}
               </div>
 
-              {/* Skeletons or Responsive Masonry Gallery */}
+              {/* Skeletons or Memo Masonry / Polaroid Slip Grid */}
               {dataLoading ? (
                 <ReviewSkeletons count={6} />
               ) : visibleReviews.length > 0 ? (
                 <>
-                  <div className="reviews-masonry">
+                  <div
+                    className={
+                      viewMode === "slips" ? "polaroid-grid" : "reviews-masonry"
+                    }
+                  >
                     {visibleReviews.map((review, idx) => (
                       <ReviewCard
                         key={review.id}
                         review={review}
                         index={idx}
+                        viewMode={viewMode}
                         isPinned={
                           Boolean(review.is_pinned) ||
                           pinnedReviewIds.includes(review.id)
@@ -1253,61 +1229,54 @@ export default function App() {
                     ))}
                   </div>
 
-                  {filteredReviews.length > 12 && (
+                  {displayedFiltered.length > 12 && (
                     <div className="reviews-more-wrap">
-                      <motion.button
+                      <button
                         type="button"
                         className="btn-glass"
-                        whileHover={{ y: -2 }}
-                        whileTap={{ scale: 0.97 }}
                         onClick={() => setShowAllReviews((prev) => !prev)}
                       >
                         {showAllReviews
                           ? "แสดงน้อยลง"
-                          : `ดูรีวิวทั้งหมด (${filteredReviews.length})`}
-                      </motion.button>
+                          : `ดูเพิ่มเติมทั้งหมด (${displayedFiltered.length})`}
+                      </button>
                     </div>
                   )}
                 </>
               ) : (
-                <motion.div
-                  className="glass-empty reviews-empty"
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.25 }}
-                >
+                <div className="stationery-empty reviews-empty">
                   <ShieldCheck size={28} className="empty-icon" />
                   <h3>
-                    {searchQuery || selectedFilter !== "all"
-                      ? "ไม่พบรีวิวที่ตรงกับเงื่อนไข"
-                      : "ยังไม่มีรีวิวที่เผยแพร่ในขณะนี้"}
+                    {searchQuery || selectedFilter !== "all" || viewMode === "slips"
+                      ? "ไม่พบรีวิวในหมวดนี้"
+                      : "ยังไม่มีรีวิวที่เผยแพร่ในตอนนี้"}
                   </h3>
                   <p>
-                    {searchQuery || selectedFilter !== "all"
-                      ? "ลองเปลี่ยนคำค้นหาหรือเลือกดูรีวิวทั้งหมด"
-                      : "ลูกค้าสามารถกดปุ่มฝากรีวิวด้านบน หรือแอดมินสามารถอัปโหลดเครดิตได้จากระบบหลังบ้าน"}
+                    {searchQuery || selectedFilter !== "all" || viewMode === "slips"
+                      ? "ลองเปลี่ยนคำค้นหา หรือกดดูรีวิวทั้งหมดได้เลยค่ะ"
+                      : "ลูกค้าสามารถกดปุ่มฝากรีวิวด้านบน หรือแอดมินลงสลิปเครดิตจากหน้าหลังบ้านได้ทันที"}
                   </p>
-                  {(searchQuery || selectedFilter !== "all") && (
-                    <motion.button
+                  {(searchQuery || selectedFilter !== "all" || viewMode === "slips") && (
+                    <button
                       type="button"
                       className="btn-glass"
-                      whileTap={{ scale: 0.97 }}
                       onClick={() => {
                         setSearchQuery("");
                         setSelectedFilter("all");
+                        setViewMode("cards");
                       }}
                     >
                       แสดงรีวิวทั้งหมด
-                    </motion.button>
+                    </button>
                   )}
-                </motion.div>
+                </div>
               )}
             </section>
 
-            {/* 4. Minimal Footer */}
+            {/* 4. Minimal Stationery Footer */}
             <footer className="hub-footer">
               <p className="footer-copy">
-                © {currentYear} {storeName}. All rights reserved.
+                © {currentYear} {storeName} ♡ ขอบคุณที่ไว้ใจใช้บริการนะคะ
               </p>
               <a
                 href="/admin"
@@ -1318,7 +1287,7 @@ export default function App() {
                 }}
               >
                 <LockKeyhole size={12} />
-                <span>Admin Login</span>
+                <span>เข้าสู่ระบบเจ้าของร้าน</span>
               </a>
             </footer>
           </div>
