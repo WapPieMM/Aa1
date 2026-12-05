@@ -2868,10 +2868,10 @@ img {
    Organic Scrapbook Imperfection & Admin Media Previews
    ========================================================================== */
 
-/* Give top breathing room so peeking My Melody sits proudly above the card */
+/* Give top & bottom breathing room so My Melody stickers sit cleanly on the card edges */
 .notebook-profile-card {
-  margin: 74px auto 12px;
-  padding: 0 22px 34px;
+  margin: 78px auto 16px;
+  padding: 0 24px 44px;
 }
 
 /* Shift washi tape slightly right to balance My Melody on top-left */
@@ -2889,26 +2889,26 @@ img {
 }
 
 .melody-peek {
-  top: -82px;
-  left: 10px;
+  top: -86px;
+  left: 12px;
   width: 148px;
   height: auto;
   filter: drop-shadow(0 3px 0 rgba(84, 62, 57, 0.14));
 }
 
 .melody-heart {
-  top: 38px;
+  top: 40px;
   left: -24px;
-  width: 54px;
+  width: 52px;
   height: auto;
   transform: rotate(-10deg);
   filter: drop-shadow(0 2px 0 rgba(84, 62, 57, 0.14));
 }
 
 .melody-sit {
-  right: -18px;
-  bottom: -18px;
-  width: 106px;
+  right: -24px;
+  bottom: -22px;
+  width: 98px;
   height: auto;
   filter: drop-shadow(0 3px 0 rgba(84, 62, 57, 0.14));
 }
@@ -2917,6 +2917,7 @@ img {
 .notebook-cover-strip {
   position: relative;
   overflow: hidden;
+  margin: 0 -24px;
   height: 112px;
 }
 
@@ -3130,26 +3131,26 @@ img {
   }
 
   .notebook-profile-card {
-    margin: 58px auto 10px;
-    padding: 0 16px 32px;
+    margin: 62px auto 14px;
+    padding: 0 18px 46px;
   }
 
   .melody-peek {
-    top: -64px;
+    top: -68px;
     left: 6px;
     width: 116px;
   }
 
   .melody-heart {
-    top: 32px;
+    top: 34px;
     left: -14px;
-    width: 40px;
+    width: 38px;
   }
 
   .melody-sit {
-    right: -10px;
-    bottom: -14px;
-    width: 82px;
+    right: -12px;
+    bottom: -18px;
+    width: 76px;
   }
 
   .notebook-washi-tape {
@@ -3159,7 +3160,7 @@ img {
   }
 
   .notebook-cover-strip {
-    margin: 0 -16px;
+    margin: 0 -18px;
     height: 96px;
   }
 
