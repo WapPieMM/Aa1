@@ -78,6 +78,46 @@ export const siteConfig = {
       subtitle: "ห้องเช็กเครดิตในดิสคอร์ด",
     },
   ],
+
+  // Sample reviews used exclusively by the isolated client-side Demo Admin preview
+  previewReviews: [
+    {
+      id: "demo-rev-1",
+      customer_name: "คุณมินนี่ ♡",
+      game_name: "ROV",
+      rating: 5,
+      review_text:
+        "ซื้อไอดีสกินครบตรงปกมากค่ะ แอดมินช่วยเปลี่ยนเมลเปลี่ยนรหัสให้ทีละขั้น ตอบไวใจดีสุด ๆ ไว้มาอุดหนุนอีกแน่นอน!",
+      image_url: "/images/og-cover.jpg",
+      published: true,
+      is_pinned: true,
+      created_at: "2026-12-04T14:20:00.000Z",
+    },
+    {
+      id: "demo-rev-2",
+      customer_name: "คุณบีม (ลูกค้ากลาง)",
+      game_name: "บริการกลาง",
+      rating: 5,
+      review_text:
+        "ใช้บริการกลางไอดี Valorant ยอด 4,500 บาท เช็กข้อมูลละเอียด ปลอดภัย 100% โอนไวมากครับ แนะนำร้านนี้เลย",
+      image_url: null,
+      published: true,
+      is_pinned: false,
+      created_at: "2026-12-03T18:45:00.000Z",
+    },
+    {
+      id: "demo-rev-3",
+      customer_name: "น้องแพรว",
+      game_name: "Roblox",
+      rating: 5,
+      review_text:
+        "(ตัวอย่างรีวิวรออนุมัติ) พี่แอดมินใจดีมากค่ะ แนะนำดีไม่เหวี่ยงเลย เชื่อถือได้แน่นอน ลองกดอนุมัติหรือปักหมุดดูได้นะคะ ♡",
+      image_url: "/images/aaron-hero-concept.jpg",
+      published: false,
+      is_pinned: false,
+      created_at: "2026-12-05T08:15:00.000Z",
+    },
+  ],
 };
 
 export const THEME_PRESETS = {

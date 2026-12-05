@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowLeft, LockKeyhole, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Eye, LockKeyhole, ShieldCheck } from "lucide-react";
 
 export function LoginView({
   storeName,
@@ -8,6 +8,7 @@ export function LoginView({
   loading,
   notice,
   onSignIn,
+  onEnterDemoAdmin,
   onBack,
 }) {
   const [email, setEmail] = useState("");
@@ -44,7 +45,7 @@ export function LoginView({
               <p>
                 กรุณาคัดลอก <code>.env.example</code> เป็น <code>.env</code>{" "}
                 แล้วกรอก <code>VITE_SUPABASE_URL</code> และ{" "}
-                <code>VITE_SUPABASE_ANON_KEY</code> ก่อนเข้าสู่ระบบแอดมิน
+                <code>VITE_SUPABASE_ANON_KEY</code> ก่อนเข้าสู่ระบบแอดมินจริง
               </p>
             </div>
           </div>
@@ -85,6 +86,28 @@ export function LoginView({
 
             {notice && <p className="form-feedback error">{notice}</p>}
           </form>
+        )}
+
+        {onEnterDemoAdmin && (
+          <div className="demo-entry-block">
+            {supabaseReady && (
+              <div className="auth-divider" aria-hidden="true">
+                <span>หรือลองดูตัวอย่างก่อน</span>
+              </div>
+            )}
+            <motion.button
+              type="button"
+              className={supabaseReady ? "btn-glass demo-entry-btn" : "btn-accent demo-entry-btn"}
+              whileTap={{ scale: 0.97 }}
+              onClick={onEnterDemoAdmin}
+            >
+              <Eye size={16} />
+              <span>เข้าชมหลังบ้านชั่วคราว (โหมดตัวอย่าง)</span>
+            </motion.button>
+            <p className="demo-entry-note">
+              โหมดทดลองดูเมนูหลังบ้านด้วยข้อมูลตัวอย่างในเครื่อง ไม่เชื่อมและไม่แก้ไขฐานข้อมูลจริง
+            </p>
+          </div>
         )}
 
         <button type="button" className="btn-ghost auth-back" onClick={onBack}>

@@ -6,6 +6,7 @@ import {
   ArrowUp,
   BellRing,
   Check,
+  Eye,
   EyeOff,
   ImagePlus,
   Images,
@@ -54,6 +55,7 @@ const emptyContactForm = {
 };
 
 export function AdminDashboard({
+  isDemoMode = false,
   storeName,
   tagline,
   reviews,
@@ -105,7 +107,7 @@ export function AdminDashboard({
   });
 
   useEffect(() => {
-    if (activeTab !== "protection" || webhookStatus.checked) return;
+    if (isDemoMode || activeTab !== "protection" || webhookStatus.checked) return;
     fetch("/api/notify-review")
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
@@ -122,7 +124,7 @@ export function AdminDashboard({
       .catch(() => {
         setWebhookStatus((prev) => ({ ...prev, checked: true }));
       });
-  }, [activeTab, webhookStatus.checked]);
+  }, [isDemoMode, activeTab, webhookStatus.checked]);
 
   // Clean up object URLs for bulk previews
   const bulkPreviews = useMemo(
@@ -254,20 +256,37 @@ export function AdminDashboard({
     <main className="admin-shell">
       <header className="admin-topbar glass-panel">
         <div className="admin-topbar-title">
-          <span className="section-sticker-tag">ระบบจัดการหน้าร้าน</span>
+          <span className="section-sticker-tag">
+            {isDemoMode ? "โหมดดูตัวอย่างหลังบ้านชั่วคราว" : "ระบบจัดการหน้าร้าน"}
+          </span>
           <h1>จัดการร้าน {storeName} ♡</h1>
         </div>
         <div className="admin-topbar-actions">
           <button type="button" className="btn-glass" onClick={onBackHome}>
             <ArrowLeft size={15} />
-            <span>ดูหน้าร้าน</span>
+            <span>{isDemoMode ? "ดูหน้าร้านตัวอย่าง" : "ดูหน้าร้าน"}</span>
           </button>
           <button type="button" className="btn-danger-ghost" onClick={onSignOut}>
             <LogOut size={15} />
-            <span>ออกจากระบบ</span>
+            <span>{isDemoMode ? "ออกจากโหมดตัวอย่าง" : "ออกจากระบบ"}</span>
           </button>
         </div>
       </header>
+
+      {isDemoMode && (
+        <div className="demo-mode-banner glass-panel" role="status">
+          <span className="demo-mode-icon" aria-hidden="true">
+            <Eye size={17} />
+          </span>
+          <div className="demo-mode-text">
+            <strong>กำลังใช้งานโหมดหลังบ้านชั่วคราว (Demo Preview)</strong>
+            <p>
+              ทดลองกดใช้งานได้ทุกเมนู รวมถึงอัปโหลดสลิปใส่ลายน้ำและสลับไปดูหน้าร้านตัวอย่างได้ทันที —
+              ข้อมูลจะเก็บเฉพาะในเครื่องชั่วคราวและรีเซ็ตเมื่อรีเฟรชหน้าเว็บ (ไม่กระทบฐานข้อมูลจริง)
+            </p>
+          </div>
+        </div>
+      )}
 
       {notice && (
         <div className="admin-notice glass-panel" role="status">

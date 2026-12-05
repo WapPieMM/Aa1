@@ -1,9 +1,10 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { motion, MotionConfig } from "framer-motion";
 import {
   BadgeCheck,
   Check,
   Copy,
+  Eye,
   Image as ImageIcon,
   LayoutGrid,
   LockKeyhole,
@@ -54,6 +55,29 @@ const defaultSettings = {
     pinnedReviewIds: [],
   },
 };
+
+function createInitialDemoSettings() {
+  return {
+    ...defaultSettings,
+    theme: {
+      ...defaultSettings.theme,
+      watermark: { ...siteConfig.watermark },
+      quickCopyValue: "@aaronshop",
+      pinnedReviewIds: ["demo-rev-1"],
+    },
+  };
+}
+
+function createInitialDemoReviews() {
+  return (siteConfig.previewReviews || []).map((item) => ({ ...item }));
+}
+
+function createInitialDemoContacts() {
+  return (siteConfig.previewContacts || []).map((item, idx) => ({
+    ...item,
+    sort_order: idx,
+  }));
+}
 
 const heroContainerVariants = {
   hidden: { opacity: 0 },
@@ -136,6 +160,14 @@ export default function App() {
   const [reviews, setReviews] = useState([]);
   const [contacts, setContacts] = useState([]);
   const [settings, setSettings] = useState(defaultSettings);
+
+  // Isolated client-side Demo Admin sandbox (never reads private DB rows or writes to Supabase)
+  const [demoAdmin, setDemoAdmin] = useState(false);
+  const [demoReviews, setDemoReviews] = useState(createInitialDemoReviews);
+  const [demoContacts, setDemoContacts] = useState(createInitialDemoContacts);
+  const [demoSettings, setDemoSettings] = useState(createInitialDemoSettings);
+  const demoObjectUrlsRef = useRef([]);
+
   const [dataLoading, setDataLoading] = useState(supabaseReady);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState("");
@@ -151,14 +183,59 @@ export default function App() {
   const [viewMode, setViewMode] = useState("cards"); // "cards" | "slips"
   const [showAllReviews, setShowAllReviews] = useState(false);
 
-  function navigate(nextPage) {
+  const isDemoAdmin = demoAdmin && !session;
+  const activeReviews = isDemoAdmin ? demoReviews : reviews;
+  const activeContacts = isDemoAdmin ? demoContacts : contacts;
+  const activeSettings = isDemoAdmin ? demoSettings : settings;
+  const setActiveSettings = isDemoAdmin ? setDemoSettings : setSettings;
+
+  function registerDemoObjectUrl(file) {
+    const url = URL.createObjectURL(file);
+    demoObjectUrlsRef.current.push(url);
+    return url;
+  }
+
+  function revokeDemoObjectUrls() {
+    demoObjectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    demoObjectUrlsRef.current = [];
+  }
+
+  useEffect(() => {
+    return () => {
+      revokeDemoObjectUrls();
+    };
+  }, []);
+
+  function navigate(nextPage, nextNotice = "") {
     setPage(nextPage);
-    setNotice("");
+    setNotice(nextNotice);
     const nextPath = getPathForPage(nextPage);
     if (window.location.pathname !== nextPath) {
       window.history.pushState({}, "", nextPath);
     }
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function handleEnterDemoAdmin() {
+    revokeDemoObjectUrls();
+    setDemoReviews(createInitialDemoReviews());
+    setDemoContacts(createInitialDemoContacts());
+    setDemoSettings(createInitialDemoSettings());
+    setDemoAdmin(true);
+    navigate(
+      "admin",
+      "เข้าสู่โหมดหลังบ้านชั่วคราว (Demo Preview) แล้ว ♡ ทดลองใช้งานทุกเมนูได้เลยค่ะ"
+    );
+  }
+
+  function handleExitDemoAdmin() {
+    revokeDemoObjectUrls();
+    setDemoAdmin(false);
+    setDemoReviews(createInitialDemoReviews());
+    setDemoContacts(createInitialDemoContacts());
+    setDemoSettings(createInitialDemoSettings());
+    setLightboxReview(null);
+    navigate("home");
   }
 
   useEffect(() => {
@@ -172,10 +249,14 @@ export default function App() {
   // Preserve Supabase Auth session listener without altering auth mechanics
   useEffect(() => {
     if (!supabaseReady) return;
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data: listener } = supabase.auth.onAuthStateChange((_e, s) =>
-      setSession(s)
-    );
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      if (data.session) setDemoAdmin(false);
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_e, s) => {
+      setSession(s);
+      if (s) setDemoAdmin(false);
+    });
     return () => listener.subscription.unsubscribe();
   }, []);
 
@@ -242,37 +323,38 @@ export default function App() {
     }
   }
 
-  // Resolve active store identity & settings
-  const storeName = settings.shop_name?.trim() || siteConfig.storeName;
-  const tagline = settings.tagline?.trim() || siteConfig.tagline;
+  // Resolve active store identity & settings (isolated between live Supabase vs Demo Preview)
+  const storeName = activeSettings.shop_name?.trim() || siteConfig.storeName;
+  const tagline = activeSettings.tagline?.trim() || siteConfig.tagline;
   const activeThemeStyle =
-    THEME_PRESETS[settings.theme?.style]?.id || siteConfig.themeStyle;
+    THEME_PRESETS[activeSettings.theme?.style]?.id || siteConfig.themeStyle;
   const activeAccentColor =
-    settings.theme?.accentColor || siteConfig.accentColor;
+    activeSettings.theme?.accentColor || siteConfig.accentColor;
   const accentRgb = hexToRgbString(activeAccentColor);
 
   const watermarkConfig = useMemo(
     () => ({
       ...siteConfig.watermark,
-      ...(settings.theme?.watermark || {}),
+      ...(activeSettings.theme?.watermark || {}),
     }),
-    [settings.theme?.watermark]
+    [activeSettings.theme?.watermark]
   );
 
   const pinnedReviewIds = useMemo(
     () =>
-      Array.isArray(settings.theme?.pinnedReviewIds)
-        ? settings.theme.pinnedReviewIds
+      Array.isArray(activeSettings.theme?.pinnedReviewIds)
+        ? activeSettings.theme.pinnedReviewIds
         : [],
-    [settings.theme?.pinnedReviewIds]
+    [activeSettings.theme?.pinnedReviewIds]
   );
 
   const antiScamWarning =
-    settings.theme?.antiScamWarning ?? siteConfig.antiScamWarning;
-  const rateCardText = settings.theme?.rateCardText ?? siteConfig.rateCardText;
+    activeSettings.theme?.antiScamWarning ?? siteConfig.antiScamWarning;
+  const rateCardText =
+    activeSettings.theme?.rateCardText ?? siteConfig.rateCardText;
   const quickCopyLabel =
-    settings.theme?.quickCopyLabel ?? siteConfig.quickCopyLabel;
-  const quickCopyValue = (settings.theme?.quickCopyValue || "").trim();
+    activeSettings.theme?.quickCopyLabel ?? siteConfig.quickCopyLabel;
+  const quickCopyValue = (activeSettings.theme?.quickCopyValue || "").trim();
 
   async function uploadRawFile(file, bucket, folder) {
     if (!file) return "";
@@ -294,9 +376,20 @@ export default function App() {
 
   async function uploadProcessedReviewImage(file, applyWatermark) {
     if (!file) return { url: null, originalSize: 0, finalSize: 0 };
+    if (!file.type.startsWith("image/") || file.size > 15728640) {
+      throw Error("กรุณาเลือกไฟล์รูปภาพไม่เกิน 15 MB");
+    }
     const processed = await processReviewImage(file, {
       watermark: applyWatermark ? watermarkConfig : { enabled: false },
     });
+    if (isDemoAdmin) {
+      return {
+        url: registerDemoObjectUrl(processed.file),
+        originalSize: processed.originalSize,
+        finalSize: processed.finalSize,
+        watermarked: processed.watermarked,
+      };
+    }
     const url = await uploadRawFile(processed.file, "review-images", "customer");
     return {
       url,
@@ -395,7 +488,7 @@ export default function App() {
     review_text,
     file,
   }) {
-    if (!supabaseReady) {
+    if (!supabaseReady && !isDemoAdmin) {
       setReviewMessage("กรุณาเชื่อมต่อ Supabase ก่อนส่งรีวิว");
       return false;
     }
@@ -411,6 +504,26 @@ export default function App() {
 
       const cleanName = customer_name.trim() || "Anonymous";
       const cleanText = review_text.trim();
+
+      if (isDemoAdmin) {
+        const newDemoReview = {
+          id: `demo-rev-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          customer_name: cleanName,
+          game_name: String(game_name || "").trim(),
+          rating: Number(rating) || 5,
+          review_text: cleanText,
+          image_url: uploaded.url,
+          published: false,
+          is_pinned: false,
+          created_at: new Date().toISOString(),
+        };
+        setDemoReviews((prev) => [newDemoReview, ...prev]);
+        setReviewMessage(
+          "ส่งรีวิวตัวอย่างเรียบร้อยแล้ว ♡ กดกลับหน้าหลังบ้านเพื่อทดลองกดอนุมัติได้เลยค่ะ"
+        );
+        setLoading(false);
+        return true;
+      }
 
       await insertReviewRecord({
         customer_name: cleanName,
@@ -458,6 +571,49 @@ export default function App() {
         ? await uploadProcessedReviewImage(file, Boolean(watermarkConfig.enabled))
         : { url: null, originalSize: 0, finalSize: 0 };
 
+      if (isDemoAdmin) {
+        const newId = `demo-rev-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+        const newDemoReview = {
+          id: newId,
+          customer_name: customer_name.trim() || "Verified Customer",
+          game_name: String(game_name || "").trim(),
+          rating: Number(rating) || 5,
+          review_text: review_text.trim(),
+          image_url: uploaded.url,
+          published: Boolean(published),
+          is_pinned: Boolean(is_pinned),
+          created_at: new Date().toISOString(),
+        };
+        setDemoReviews((prev) => [newDemoReview, ...prev]);
+        if (is_pinned) {
+          setDemoSettings((prev) => ({
+            ...prev,
+            theme: {
+              ...(prev.theme || {}),
+              pinnedReviewIds: [
+                newId,
+                ...(prev.theme?.pinnedReviewIds || []).filter(
+                  (pid) => pid !== newId
+                ),
+              ],
+            },
+          }));
+        }
+        const sizeNote =
+          uploaded.originalSize > 0
+            ? ` (บีบอัด WebP: ${formatBytes(uploaded.originalSize)} → ${formatBytes(uploaded.finalSize)})`
+            : "";
+        setNotice(
+          (published
+            ? "เพิ่มและเผยแพร่รีวิวตัวอย่างเรียบร้อยแล้ว ♡"
+            : "บันทึกรีวิวตัวอย่างเป็นแบบร่างเรียบร้อยแล้ว") +
+            sizeNote +
+            " [โหมดตัวอย่าง]"
+        );
+        setLoading(false);
+        return true;
+      }
+
       const inserted = await insertReviewRecord({
         customer_name: customer_name.trim() || "Verified Customer",
         game_name,
@@ -501,6 +657,7 @@ export default function App() {
     let totalOrig = 0;
     let totalFinal = 0;
     let lastError = "";
+    const createdDemoItems = [];
 
     for (let i = 0; i < files.length; i += 1) {
       try {
@@ -515,15 +672,32 @@ export default function App() {
         const labelName =
           files.length > 1 ? `${prefix} #${i + 1}` : prefix;
 
-        await insertReviewRecord({
-          customer_name: labelName.slice(0, 60),
-          game_name: meta.game_name || "",
-          rating: Number(meta.rating) || 5,
-          review_text:
-            (meta.review_text || "เครดิตซื้อ-ขายจริง ส่งไว ปลอดภัย 100% ♡").trim(),
-          image_url: uploaded.url,
-          published: Boolean(meta.published),
-        });
+        if (isDemoAdmin) {
+          createdDemoItems.push({
+            id: `demo-bulk-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 5)}`,
+            customer_name: labelName.slice(0, 60),
+            game_name: String(meta.game_name || "").trim(),
+            rating: Number(meta.rating) || 5,
+            review_text: (
+              meta.review_text || "เครดิตซื้อ-ขายจริง ส่งไว ปลอดภัย 100% ♡"
+            ).trim(),
+            image_url: uploaded.url,
+            published: Boolean(meta.published),
+            is_pinned: false,
+            created_at: new Date(Date.now() + i).toISOString(),
+          });
+        } else {
+          await insertReviewRecord({
+            customer_name: labelName.slice(0, 60),
+            game_name: meta.game_name || "",
+            rating: Number(meta.rating) || 5,
+            review_text: (
+              meta.review_text || "เครดิตซื้อ-ขายจริง ส่งไว ปลอดภัย 100% ♡"
+            ).trim(),
+            image_url: uploaded.url,
+            published: Boolean(meta.published),
+          });
+        }
         successCount += 1;
       } catch (err) {
         lastError = err.message || "อัปโหลดบางไฟล์ไม่สำเร็จ";
@@ -531,7 +705,13 @@ export default function App() {
       onProgress?.(i + 1, files.length);
     }
 
-    await loadData(true);
+    if (isDemoAdmin) {
+      if (createdDemoItems.length) {
+        setDemoReviews((prev) => [...createdDemoItems.reverse(), ...prev]);
+      }
+    } else {
+      await loadData(true);
+    }
     setLoading(false);
 
     if (successCount > 0) {
@@ -541,8 +721,8 @@ export default function App() {
           : "";
       setNotice(
         `อัปโหลดสลิปเครดิตสำเร็จ ${successCount}/${files.length} รูป ♡${savedText}${
-          lastError ? ` (บางไฟล์ผิดพลาด: ${lastError})` : ""
-        }`
+          isDemoAdmin ? " [โหมดตัวอย่าง]" : ""
+        }${lastError ? ` (บางไฟล์ผิดพลาด: ${lastError})` : ""}`
       );
       return true;
     }
@@ -567,11 +747,23 @@ export default function App() {
       setNotice("เข้าสู่ระบบไม่สำเร็จ กรุณาตรวจสอบอีเมลและรหัสผ่าน");
       return false;
     }
+    setDemoAdmin(false);
     navigate("admin");
     return true;
   }
 
   async function handleModerateReview(id, published) {
+    if (isDemoAdmin) {
+      setDemoReviews((prev) =>
+        prev.map((item) => (item.id === id ? { ...item, published } : item))
+      );
+      setNotice(
+        published
+          ? "อนุมัติเผยแพร่รีวิวแล้ว ♡ [โหมดตัวอย่าง]"
+          : "ซ่อนรีวิวแล้ว [โหมดตัวอย่าง]"
+      );
+      return;
+    }
     const { error } = await supabase
       .from("reviews")
       .update({ published })
@@ -590,6 +782,27 @@ export default function App() {
     const nextIds = nextPinned
       ? [id, ...pinnedReviewIds.filter((pid) => pid !== id)]
       : pinnedReviewIds.filter((pid) => pid !== id);
+
+    if (isDemoAdmin) {
+      setDemoReviews((prev) =>
+        prev.map((item) =>
+          item.id === id ? { ...item, is_pinned: nextPinned } : item
+        )
+      );
+      setDemoSettings((prev) => ({
+        ...prev,
+        theme: {
+          ...(prev.theme || {}),
+          pinnedReviewIds: nextIds,
+        },
+      }));
+      setNotice(
+        nextPinned
+          ? "ปักหมุดรีวิวนี้ไว้ด้านบนสุดแล้ว ♡ [โหมดตัวอย่าง]"
+          : "ถอนหมุดรีวิวแล้ว [โหมดตัวอย่าง]"
+      );
+      return;
+    }
 
     // Always store in site_settings.theme.pinnedReviewIds (100% compatible with existing schema)
     const settingsErr = await persistPinnedIds(nextIds);
@@ -614,6 +827,20 @@ export default function App() {
 
   async function handleDeleteReview(id) {
     if (!window.confirm("ต้องการลบรีวิวนี้ใช่ไหม?")) return;
+    if (isDemoAdmin) {
+      setDemoReviews((prev) => prev.filter((item) => item.id !== id));
+      setDemoSettings((prev) => ({
+        ...prev,
+        theme: {
+          ...(prev.theme || {}),
+          pinnedReviewIds: (prev.theme?.pinnedReviewIds || []).filter(
+            (pid) => pid !== id
+          ),
+        },
+      }));
+      setNotice("ลบรีวิวเรียบร้อยแล้ว [โหมดตัวอย่าง]");
+      return;
+    }
     const { error } = await supabase.from("reviews").delete().eq("id", id);
     if (!error && pinnedReviewIds.includes(id)) {
       await persistPinnedIds(pinnedReviewIds.filter((pid) => pid !== id));
@@ -623,6 +850,24 @@ export default function App() {
   }
 
   async function handleSaveContact(contactData, editingId) {
+    if (isDemoAdmin) {
+      setDemoContacts((prev) =>
+        editingId
+          ? prev.map((item) =>
+              item.id === editingId ? { ...item, ...contactData } : item
+            )
+          : [
+              ...prev,
+              {
+                id: `demo-contact-${Date.now()}`,
+                ...contactData,
+                sort_order: prev.length,
+              },
+            ]
+      );
+      setNotice("บันทึกช่องทางติดต่อเรียบร้อยแล้ว ♡ [โหมดตัวอย่าง]");
+      return true;
+    }
     setLoading(true);
     const result = editingId
       ? await supabase
@@ -643,6 +888,19 @@ export default function App() {
   }
 
   async function handleReorderContact(index, delta) {
+    if (isDemoAdmin) {
+      const targetIndex = index + delta;
+      if (targetIndex < 0 || targetIndex >= demoContacts.length) return;
+      const reordered = [...demoContacts];
+      const [moved] = reordered.splice(index, 1);
+      reordered.splice(targetIndex, 0, moved);
+      setDemoContacts(
+        reordered.map((item, sortIdx) => ({ ...item, sort_order: sortIdx }))
+      );
+      setNotice("จัดลำดับช่องทางติดต่อเรียบร้อยแล้ว ♡ [โหมดตัวอย่าง]");
+      return;
+    }
+
     const targetIndex = index + delta;
     if (targetIndex < 0 || targetIndex >= contacts.length) return;
     setLoading(true);
@@ -673,12 +931,27 @@ export default function App() {
 
   async function handleDeleteContact(id) {
     if (!window.confirm("ต้องการลบช่องทางติดต่อนี้ใช่ไหม?")) return;
+    if (isDemoAdmin) {
+      setDemoContacts((prev) => prev.filter((item) => item.id !== id));
+      setNotice("ลบช่องทางติดต่อแล้ว [โหมดตัวอย่าง]");
+      return;
+    }
     const { error } = await supabase.from("contacts").delete().eq("id", id);
     setNotice(error ? error.message : "ลบช่องทางติดต่อแล้ว");
     await loadData(true);
   }
 
   async function handleToggleShop() {
+    if (isDemoAdmin) {
+      const next = !demoSettings.is_open;
+      setDemoSettings((v) => ({ ...v, is_open: next }));
+      setNotice(
+        next
+          ? "เปลี่ยนสถานะเป็น เปิดร้าน แล้ว ♡ [โหมดตัวอย่าง]"
+          : "เปลี่ยนสถานะเป็น ปิดร้านชั่วคราว แล้ว [โหมดตัวอย่าง]"
+      );
+      return;
+    }
     const next = !settings.is_open;
     const { logo_file, cover_file, ...toSave } = settings;
     const { error } = await supabase
@@ -700,6 +973,24 @@ export default function App() {
     e.preventDefault();
     setLoading(true);
     try {
+      if (isDemoAdmin) {
+        const next = { ...demoSettings };
+        if (next.logo_file) {
+          const compressedLogo = await processLogoImage(next.logo_file);
+          next.logo_url = registerDemoObjectUrl(compressedLogo);
+        }
+        if (next.cover_file) {
+          const compressedCover = await processCoverImage(next.cover_file);
+          next.cover_url = registerDemoObjectUrl(compressedCover);
+        }
+        delete next.logo_file;
+        delete next.cover_file;
+        setDemoSettings(next);
+        setNotice("บันทึกข้อมูลร้านค้าและรูปภาพเรียบร้อยแล้ว ♡ [โหมดตัวอย่าง]");
+        setLoading(false);
+        return;
+      }
+
       const next = { ...settings, id: 1 };
       if (next.logo_file) {
         const compressedLogo = await processLogoImage(next.logo_file);
@@ -732,6 +1023,23 @@ export default function App() {
   async function handleSaveThemeSettings(
     successMsg = "บันทึกการตั้งค่าเรียบร้อยแล้ว ♡"
   ) {
+    if (isDemoAdmin) {
+      const { logo_file, cover_file, ...toSave } = demoSettings;
+      setDemoSettings({
+        ...toSave,
+        theme: {
+          ...(toSave.theme || {}),
+          themeVersion: 4,
+          style: activeThemeStyle,
+          accentColor: activeAccentColor,
+          watermark: watermarkConfig,
+          pinnedReviewIds,
+        },
+      });
+      setNotice(`${successMsg} [โหมดตัวอย่าง]`);
+      return;
+    }
+
     setLoading(true);
     const { logo_file, cover_file, ...toSave } = settings;
     const payload = {
@@ -752,6 +1060,12 @@ export default function App() {
   }
 
   async function handleTestWebhook() {
+    if (isDemoAdmin) {
+      setNotice(
+        "โหมดตัวอย่างจะไม่ส่งข้อความแจ้งเตือนจริงเข้า Discord/Telegram ค่ะ (ใช้งานได้จริงหลังล็อกอินแอดมินและตั้งค่า Vercel Env)"
+      );
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch("/api/notify-review", {
@@ -786,6 +1100,10 @@ export default function App() {
   }
 
   async function handleSignOut() {
+    if (isDemoAdmin) {
+      handleExitDemoAdmin();
+      return;
+    }
     await supabase.auth.signOut();
     navigate("home");
   }
@@ -811,14 +1129,14 @@ export default function App() {
 
   // Published reviews sorted with Pinned Reviews on top
   const publishedReviews = useMemo(() => {
-    const pub = reviews.filter((r) => r.published);
+    const pub = activeReviews.filter((r) => r.published);
     return [...pub].sort((a, b) => {
       const aPinned = Boolean(a.is_pinned) || pinnedReviewIds.includes(a.id);
       const bPinned = Boolean(b.is_pinned) || pinnedReviewIds.includes(b.id);
       if (aPinned !== bPinned) return aPinned ? -1 : 1;
       return new Date(b.created_at) - new Date(a.created_at);
     });
-  }, [reviews, pinnedReviewIds]);
+  }, [activeReviews, pinnedReviewIds]);
 
   const averageRating = useMemo(() => {
     if (!publishedReviews.length) return "5.0";
@@ -882,7 +1200,12 @@ export default function App() {
     ? displayedFiltered
     : displayedFiltered.slice(0, 12);
 
-  const displayContacts = supabaseReady ? contacts : siteConfig.previewContacts;
+  const isDataLoading = isDemoAdmin ? false : dataLoading;
+  const displayContacts = isDemoAdmin
+    ? demoContacts
+    : supabaseReady
+      ? contacts
+      : siteConfig.previewContacts;
   const currentYear = new Date().getFullYear();
 
   const filterItems = useMemo(() => {
@@ -902,20 +1225,48 @@ export default function App() {
     return items;
   }, [publishedReviews.length, proofCount, gameFilters]);
 
-  const lightboxGallery = page === "admin" ? reviews : displayedFiltered;
+  const lightboxGallery = page === "admin" ? activeReviews : displayedFiltered;
 
   return (
     <MotionConfig reducedMotion="user">
       <div className={`hub-root theme-${activeThemeStyle}`} style={themeVars}>
         <AtmosphericBackground />
 
-        {!supabaseReady && page === "home" && (
-          <div className="env-banner" role="status">
-            <span>
-              โหมดแสดงตัวอย่าง (ยังไม่เชื่อมต่อ Supabase — กรุณาตั้งค่า{" "}
-              <code>.env</code> เพื่อดึงรีวิวและช่องทางติดต่อจริง)
+        {isDemoAdmin && page === "home" ? (
+          <div className="env-banner demo-home-banner" role="status">
+            <span className="demo-home-banner-text">
+              <Eye size={14} />
+              <span>
+                กำลังดูตัวอย่างหน้าร้านจากโหมดหลังบ้านชั่วคราว (ข้อมูลยังไม่บันทึกลงฐานข้อมูลจริง)
+              </span>
+            </span>
+            <span className="demo-home-banner-actions">
+              <button
+                type="button"
+                className="demo-banner-btn primary"
+                onClick={() => navigate("admin")}
+              >
+                กลับหน้าหลังบ้าน
+              </button>
+              <button
+                type="button"
+                className="demo-banner-btn"
+                onClick={handleExitDemoAdmin}
+              >
+                ออกจากโหมดตัวอย่าง
+              </button>
             </span>
           </div>
+        ) : (
+          !supabaseReady &&
+          page === "home" && (
+            <div className="env-banner" role="status">
+              <span>
+                โหมดแสดงตัวอย่าง (ยังไม่เชื่อมต่อ Supabase — กรุณาตั้งค่า{" "}
+                <code>.env</code> เพื่อดึงรีวิวและช่องทางติดต่อจริง)
+              </span>
+            </div>
+          )
         )}
 
         {page === "home" && (
@@ -948,21 +1299,21 @@ export default function App() {
 
               {/* Custom Cover Photo (from /admin) OR Pastel Gingham Banner Strip */}
               <div
-                className={`notebook-cover-strip ${settings.cover_url ? "has-cover-photo" : ""}`}
+                className={`notebook-cover-strip ${activeSettings.cover_url ? "has-cover-photo" : ""}`}
               >
-                {settings.cover_url && (
+                {activeSettings.cover_url && (
                   <img
-                    src={settings.cover_url}
+                    src={activeSettings.cover_url}
                     alt={`ภาพปกร้าน ${storeName}`}
                     className="notebook-cover-photo"
                   />
                 )}
                 <span
-                  className={`cafe-signboard ${settings.is_open ? "is-open" : "is-closed"}`}
+                  className={`cafe-signboard ${activeSettings.is_open ? "is-open" : "is-closed"}`}
                 >
                   <span className="sign-dot" aria-hidden="true" />
                   <span>
-                    {settings.is_open ? "เปิดร้านอยู่ ♡" : "พักร้านชั่วคราว"}
+                    {activeSettings.is_open ? "เปิดร้านอยู่ ♡" : "พักร้านชั่วคราว"}
                   </span>
                 </span>
               </div>
@@ -974,7 +1325,7 @@ export default function App() {
               >
                 <div className="sticker-avatar-frame">
                   <img
-                    src={settings.logo_url || siteConfig.defaultLogoUrl}
+                    src={activeSettings.logo_url || siteConfig.defaultLogoUrl}
                     alt={storeName}
                     className="avatar-img"
                   />
@@ -1029,7 +1380,7 @@ export default function App() {
               </motion.div>
 
               {/* Optional Shop Memo Note */}
-              {settings.theme?.shopDetails?.trim() && (
+              {activeSettings.theme?.shopDetails?.trim() && (
                 <motion.div
                   className="store-memo-note"
                   variants={heroItemVariants}
@@ -1037,7 +1388,7 @@ export default function App() {
                   <span className="memo-note-pin" aria-hidden="true">
                     โน้ตจากร้าน ✎
                   </span>
-                  <p>{settings.theme.shopDetails}</p>
+                  <p>{activeSettings.theme.shopDetails}</p>
                 </motion.div>
               )}
 
@@ -1060,7 +1411,7 @@ export default function App() {
             </div>
 
             {/* 2. Contact Channels Sticker Hub + Quick Trust/Share Bar */}
-            {dataLoading ? (
+            {isDataLoading ? (
               <ContactSkeletons count={3} />
             ) : (
               <>
@@ -1169,7 +1520,7 @@ export default function App() {
                     </div>
                   )}
 
-                  {supabaseReady && (
+                  {(supabaseReady || isDemoAdmin) && (
                     <button
                       type="button"
                       className="btn-glass write-review-btn"
@@ -1256,7 +1607,7 @@ export default function App() {
               </div>
 
               {/* Skeletons or Memo Masonry / Polaroid Slip Grid */}
-              {dataLoading ? (
+              {isDataLoading ? (
                 <ReviewSkeletons count={6} />
               ) : visibleReviews.length > 0 ? (
                 <>
@@ -1344,11 +1695,15 @@ export default function App() {
                 className="footer-admin-link"
                 onClick={(e) => {
                   e.preventDefault();
-                  navigate(session ? "admin" : "login");
+                  navigate(session || isDemoAdmin ? "admin" : "login");
                 }}
               >
                 <LockKeyhole size={12} />
-                <span>เข้าสู่ระบบเจ้าของร้าน</span>
+                <span>
+                  {isDemoAdmin
+                    ? "กลับหน้าหลังบ้าน (โหมดตัวอย่าง)"
+                    : "เข้าสู่ระบบเจ้าของร้าน"}
+                </span>
               </a>
             </footer>
           </div>
@@ -1361,20 +1716,22 @@ export default function App() {
             loading={loading}
             notice={notice}
             onSignIn={handleSignIn}
+            onEnterDemoAdmin={handleEnterDemoAdmin}
             onBack={() => navigate("home")}
           />
         )}
 
         {page === "admin" &&
-          (session ? (
+          (session || isDemoAdmin ? (
             <AdminDashboard
+              isDemoMode={isDemoAdmin}
               storeName={storeName}
               tagline={tagline}
-              reviews={reviews}
+              reviews={activeReviews}
               pinnedReviewIds={pinnedReviewIds}
-              contacts={contacts}
-              settings={settings}
-              setSettings={setSettings}
+              contacts={activeContacts}
+              settings={activeSettings}
+              setSettings={setActiveSettings}
               activeThemeStyle={activeThemeStyle}
               activeAccentColor={activeAccentColor}
               watermarkConfig={watermarkConfig}
@@ -1403,6 +1760,7 @@ export default function App() {
               loading={loading}
               notice={notice}
               onSignIn={handleSignIn}
+              onEnterDemoAdmin={handleEnterDemoAdmin}
               onBack={() => navigate("home")}
             />
           ))}
