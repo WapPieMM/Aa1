@@ -929,7 +929,7 @@ export default function App() {
             >
               {/* My Melody peeking top-left over card border (matching reference layout) */}
               <img
-                src="/images/melody-peek.png"
+                src="/images/melody-peek.png?v=2"
                 alt=""
                 aria-hidden="true"
                 className="melody-sticker melody-peek"
@@ -937,7 +937,7 @@ export default function App() {
 
               {/* Stitched pink heart charm on upper-left edge */}
               <img
-                src="/images/melody-heart.png"
+                src="/images/melody-heart.png?v=2"
                 alt=""
                 aria-hidden="true"
                 className="melody-sticker melody-heart"
@@ -1043,7 +1043,7 @@ export default function App() {
 
               {/* Sitting My Melody holding daisy at bottom-right corner */}
               <img
-                src="/images/melody-sit.png"
+                src="/images/melody-sit.png?v=2"
                 alt=""
                 aria-hidden="true"
                 className="melody-sticker melody-sit"
