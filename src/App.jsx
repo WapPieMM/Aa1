@@ -20,6 +20,7 @@ import { supabase, supabaseReady } from "./supabase";
 import { hexToRgbString, siteConfig, THEME_PRESETS } from "./config/site";
 import {
   formatBytes,
+  processCoverImage,
   processLogoImage,
   processReviewImage,
 } from "./utils/imageProcessor";
@@ -354,7 +355,7 @@ export default function App() {
   }
 
   async function persistPinnedIds(nextIds) {
-    const { logo_file, ...toSave } = settings;
+    const { logo_file, cover_file, ...toSave } = settings;
     const nextSettings = {
       ...toSave,
       id: 1,
@@ -679,7 +680,7 @@ export default function App() {
 
   async function handleToggleShop() {
     const next = !settings.is_open;
-    const { logo_file, ...toSave } = settings;
+    const { logo_file, cover_file, ...toSave } = settings;
     const { error } = await supabase
       .from("site_settings")
       .upsert({ ...toSave, id: 1, is_open: next });
@@ -708,11 +709,20 @@ export default function App() {
           "admin"
         );
       }
+      if (next.cover_file) {
+        const compressedCover = await processCoverImage(next.cover_file);
+        next.cover_url = await uploadRawFile(
+          compressedCover,
+          "shop-images",
+          "admin"
+        );
+      }
       delete next.logo_file;
+      delete next.cover_file;
       const { error } = await supabase.from("site_settings").upsert(next);
       if (error) throw error;
       setSettings(next);
-      setNotice("บันทึกข้อมูลร้านค้าเรียบร้อยแล้ว ♡");
+      setNotice("บันทึกข้อมูลร้านค้าและรูปภาพเรียบร้อยแล้ว ♡");
     } catch (err) {
       setNotice(err.message || "บันทึกข้อมูลไม่สำเร็จ");
     }
@@ -723,7 +733,7 @@ export default function App() {
     successMsg = "บันทึกการตั้งค่าเรียบร้อยแล้ว ♡"
   ) {
     setLoading(true);
-    const { logo_file, ...toSave } = settings;
+    const { logo_file, cover_file, ...toSave } = settings;
     const payload = {
       ...toSave,
       id: 1,
@@ -910,18 +920,43 @@ export default function App() {
 
         {page === "home" && (
           <div className="hub-container">
-            {/* 1. Japanese Stationery Notebook Profile Card */}
+            {/* 1. Japanese Stationery Notebook Profile Card with My Melody Frame Decor */}
             <motion.header
               className="notebook-profile-card"
               variants={heroContainerVariants}
               initial="hidden"
               animate="visible"
             >
-              {/* Translucent Washi Tape pinned on top */}
+              {/* My Melody peeking top-left over card border (matching reference layout) */}
+              <img
+                src="/images/melody-peek.png"
+                alt=""
+                aria-hidden="true"
+                className="melody-sticker melody-peek"
+              />
+
+              {/* Stitched pink heart charm on upper-left edge */}
+              <img
+                src="/images/melody-heart.png"
+                alt=""
+                aria-hidden="true"
+                className="melody-sticker melody-heart"
+              />
+
+              {/* Translucent Washi Tape pinned on top-right */}
               <span className="notebook-washi-tape" aria-hidden="true" />
 
-              {/* Pastel Gingham Banner Strip + Café Open/Closed Signboard */}
-              <div className="notebook-cover-strip">
+              {/* Custom Cover Photo (from /admin) OR Pastel Gingham Banner Strip */}
+              <div
+                className={`notebook-cover-strip ${settings.cover_url ? "has-cover-photo" : ""}`}
+              >
+                {settings.cover_url && (
+                  <img
+                    src={settings.cover_url}
+                    alt={`ภาพปกร้าน ${storeName}`}
+                    className="notebook-cover-photo"
+                  />
+                )}
                 <span
                   className={`cafe-signboard ${settings.is_open ? "is-open" : "is-closed"}`}
                 >
@@ -932,23 +967,17 @@ export default function App() {
                 </span>
               </div>
 
-              {/* Overlapping Sticker-Cut Avatar */}
+              {/* Overlapping Sticker-Cut Avatar (uses temporary anime logo until admin uploads one) */}
               <motion.div
                 className="notebook-avatar-wrap"
                 variants={heroItemVariants}
               >
                 <div className="sticker-avatar-frame">
-                  {settings.logo_url ? (
-                    <img
-                      src={settings.logo_url}
-                      alt={storeName}
-                      className="avatar-img"
-                    />
-                  ) : (
-                    <div className="avatar-fallback" aria-hidden="true">
-                      {storeName.slice(0, 2).toUpperCase()}
-                    </div>
-                  )}
+                  <img
+                    src={settings.logo_url || siteConfig.defaultLogoUrl}
+                    alt={storeName}
+                    className="avatar-img"
+                  />
                   <span
                     className="verified-sticker-seal"
                     title={siteConfig.verifiedLabel}
@@ -1011,7 +1040,24 @@ export default function App() {
                   <p>{settings.theme.shopDetails}</p>
                 </motion.div>
               )}
+
+              {/* Sitting My Melody holding daisy at bottom-right corner */}
+              <img
+                src="/images/melody-sit.png"
+                alt=""
+                aria-hidden="true"
+                className="melody-sticker melody-sit"
+              />
             </motion.header>
+
+            {/* Hand-drawn Pink Ribbon Accent bridging Profile & Contacts */}
+            <div className="ribbon-divider-wrap" aria-hidden="true">
+              <img
+                src="/images/ribbon-bow-wide.png"
+                alt=""
+                className="kawaii-ribbon-img ribbon-wide"
+              />
+            </div>
 
             {/* 2. Contact Channels Sticker Hub + Quick Trust/Share Bar */}
             {dataLoading ? (
@@ -1070,6 +1116,15 @@ export default function App() {
                 </div>
               </>
             )}
+
+            {/* Delicate Wavy Ribbon Divider above Reviews Gallery */}
+            <div className="ribbon-divider-wrap ribbon-section-top" aria-hidden="true">
+              <img
+                src="/images/ribbon-bow-delicate.png"
+                alt=""
+                className="kawaii-ribbon-img ribbon-delicate"
+              />
+            </div>
 
             {/* 3. Notebook Reviews & Polaroid Credits Gallery */}
             <section
@@ -1273,8 +1328,14 @@ export default function App() {
               )}
             </section>
 
-            {/* 4. Minimal Stationery Footer */}
+            {/* 4. Minimal Stationery Footer with Ribbon Bow */}
             <footer className="hub-footer">
+              <img
+                src="/images/ribbon-bow-delicate.png"
+                alt=""
+                aria-hidden="true"
+                className="kawaii-ribbon-img ribbon-footer"
+              />
               <p className="footer-copy">
                 © {currentYear} {storeName} ♡ ขอบคุณที่ไว้ใจใช้บริการนะคะ
               </p>

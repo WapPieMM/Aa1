@@ -294,6 +294,50 @@ export async function processLogoImage(file) {
 }
 
 /**
+ * Compresses & resizes a profile cover banner image (max 1400px, crisp WebP, no watermark).
+ */
+export async function processCoverImage(file) {
+  if (!file) return null;
+  if (!file.type.startsWith("image/")) {
+    throw new Error("กรุณาเลือกไฟล์รูปภาพสำหรับภาพปก");
+  }
+  if (file.size > 15 * 1024 * 1024) {
+    throw new Error("ไฟล์ภาพปกใหญ่เกิน 15 MB");
+  }
+
+  const img = await loadImageFromFile(file);
+  const maxDim = 1400;
+  let w = img.naturalWidth || img.width;
+  let h = img.naturalHeight || img.height;
+  if (w > maxDim || h > maxDim) {
+    const ratio = Math.min(maxDim / w, maxDim / h);
+    w = Math.max(1, Math.round(w * ratio));
+    h = Math.max(1, Math.round(h * ratio));
+  }
+
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(img, 0, 0, w, h);
+
+  let blob = await canvasToBlob(canvas, "image/webp", 0.86);
+  let ext = "webp";
+  let mime = "image/webp";
+  if (!blob || blob.type !== "image/webp") {
+    blob = await canvasToBlob(canvas, "image/jpeg", 0.88);
+    ext = "jpg";
+    mime = "image/jpeg";
+  }
+
+  const baseName = file.name.replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9._-]/g, "-") || "cover";
+  return new File([blob], `${baseName}.${ext}`, {
+    type: mime,
+    lastModified: Date.now(),
+  });
+}
+
+/**
  * Generates a realistic live preview of how the watermark looks on a sample bank slip.
  */
 export function drawSampleSlipPreview(canvas, watermark, storeName = "Aaron") {

@@ -7,6 +7,7 @@ export const siteConfig = {
   storeName: "Aaron",
   tagline: "รับซื้อ-ขายไอดีเกม กลางไว ปลอดภัย 100% เครดิตแน่น ♡",
   verifiedLabel: "ร้านยืนยันตัวตนแล้ว",
+  defaultLogoUrl: "/images/default-logo.webp",
   themeStyle: "pastel-cute", // "pastel-cute" | "clean-minimal-white" | "dark-glassmorphism" | "tactical-gaming"
   accentColor: "#F48FB1",
   copyrightName: "Aaron",

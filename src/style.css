@@ -2864,9 +2864,252 @@ img {
 }
 
 /* ==========================================================================
-   Responsive Breakpoints & Reduced Motion
+   My Melody Frame Stickers, Hand-Drawn Ribbons, Custom Cover Banner,
+   Organic Scrapbook Imperfection & Admin Media Previews
    ========================================================================== */
 
+/* Give top breathing room so peeking My Melody sits proudly above the card */
+.notebook-profile-card {
+  margin: 74px auto 12px;
+  padding: 0 22px 34px;
+}
+
+/* Shift washi tape slightly right to balance My Melody on top-left */
+.notebook-washi-tape {
+  left: 66%;
+  transform: translateX(-50%) rotate(2.5deg);
+}
+
+/* My Melody stickers matching the reference frame layout */
+.melody-sticker {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+  z-index: 6;
+}
+
+.melody-peek {
+  top: -82px;
+  left: 10px;
+  width: 148px;
+  height: auto;
+  filter: drop-shadow(0 3px 0 rgba(84, 62, 57, 0.14));
+}
+
+.melody-heart {
+  top: 38px;
+  left: -24px;
+  width: 54px;
+  height: auto;
+  transform: rotate(-10deg);
+  filter: drop-shadow(0 2px 0 rgba(84, 62, 57, 0.14));
+}
+
+.melody-sit {
+  right: -18px;
+  bottom: -18px;
+  width: 106px;
+  height: auto;
+  filter: drop-shadow(0 3px 0 rgba(84, 62, 57, 0.14));
+}
+
+/* Cover Banner Strip supporting uploaded cover_url + scalloped lace trim */
+.notebook-cover-strip {
+  position: relative;
+  overflow: hidden;
+  height: 112px;
+}
+
+.notebook-cover-strip::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 10px;
+  z-index: 2;
+  pointer-events: none;
+  background: radial-gradient(circle at 10px 10px, var(--bg-surface) 9px, transparent 9.5px) repeat-x;
+  background-size: 20px 10px;
+}
+
+.notebook-cover-strip.has-cover-photo {
+  background-image: none;
+}
+
+.notebook-cover-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  z-index: 0;
+}
+
+.notebook-cover-strip .cafe-signboard {
+  position: relative;
+  z-index: 3;
+}
+
+.notebook-avatar-wrap {
+  position: relative;
+  z-index: 5;
+  margin-top: -54px;
+}
+
+.notebook-profile-card .store-memo-note {
+  margin-right: 44px;
+}
+
+/* Hand-Drawn Pink Ribbons (from attached sticker sheet) */
+.ribbon-divider-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 10px auto 12px;
+  pointer-events: none;
+  user-select: none;
+}
+
+.ribbon-divider-wrap.ribbon-section-top {
+  margin: -10px auto 14px;
+}
+
+.kawaii-ribbon-img {
+  display: block;
+  height: auto;
+  filter: drop-shadow(0 3px 0 rgba(var(--accent-rgb), 0.2));
+}
+
+.kawaii-ribbon-img.ribbon-wide {
+  width: min(290px, 78vw);
+}
+
+.kawaii-ribbon-img.ribbon-delicate {
+  width: min(240px, 68vw);
+}
+
+.kawaii-ribbon-img.ribbon-footer {
+  width: min(176px, 52vw);
+  margin-bottom: 4px;
+}
+
+.reviews-section {
+  padding-top: 10px;
+  border-top: 0;
+}
+
+/* ข้อ 3: Organic Scrapbook Imperfection — alternating warm paper tints & gentle Polaroid tilts */
+.memo-review-card:nth-child(3n + 1) {
+  background: var(--bg-surface);
+}
+
+.memo-review-card:nth-child(3n + 2) {
+  background: #fffdf5;
+}
+
+.memo-review-card:nth-child(3n) {
+  background: #fff9fb;
+}
+
+.theme-dark-glassmorphism .memo-review-card:nth-child(n),
+.theme-tactical-gaming .memo-review-card:nth-child(n) {
+  background: var(--bg-surface);
+}
+
+.memo-review-card:nth-child(odd):hover {
+  transform: translateY(-3px) rotate(-0.4deg);
+}
+
+.memo-review-card:nth-child(even):hover {
+  transform: translateY(-3px) rotate(0.4deg);
+}
+
+.polaroid-card:nth-child(3n + 1) {
+  transform: rotate(-1.1deg);
+  background: #ffffff;
+}
+
+.polaroid-card:nth-child(3n + 2) {
+  transform: rotate(0.9deg);
+  background: #fffdf6;
+}
+
+.polaroid-card:nth-child(3n) {
+  transform: rotate(-0.5deg);
+  background: #fff9fb;
+}
+
+.theme-dark-glassmorphism .polaroid-card:nth-child(n),
+.theme-tactical-gaming .polaroid-card:nth-child(n) {
+  background: var(--bg-surface);
+}
+
+.polaroid-card:hover {
+  transform: translateY(-4px) rotate(0deg);
+  z-index: 2;
+}
+
+/* Admin Media Upload Cards (Logo & Cover Previews) */
+.media-upload-card {
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--bg-surface-alt);
+  border: 1.5px solid var(--border-soft);
+}
+
+.media-preview-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 6px;
+}
+
+.admin-logo-thumb {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--ink-border);
+  background: #ffffff;
+  flex: none;
+}
+
+.admin-cover-thumb {
+  width: 96px;
+  height: 56px;
+  border-radius: 12px;
+  object-fit: cover;
+  border: 2px solid var(--ink-border);
+  flex: none;
+}
+
+.admin-cover-thumb.gingham-sample {
+  background-color: #fff6f9;
+  background-image:
+    linear-gradient(90deg, rgba(var(--accent-rgb), 0.2) 50%, transparent 50%),
+    linear-gradient(rgba(var(--accent-rgb), 0.2) 50%, transparent 50%);
+  background-size: 16px 16px;
+}
+
+.media-preview-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.reset-media-btn {
+  padding: 0 8px;
+  height: 26px;
+  font-size: 11.5px;
+  border: 1.2px solid var(--border-soft);
+  background: var(--bg-surface);
+}
+
+/* Responsive Overrides */
 @media (max-width: 900px) {
   .reviews-masonry {
     column-count: 2;
@@ -2883,16 +3126,46 @@ img {
 
 @media (max-width: 600px) {
   .hub-container {
-    padding: 34px 15px 36px;
+    padding: 30px 15px 36px;
   }
 
   .notebook-profile-card {
-    padding: 0 16px 22px;
+    margin: 58px auto 10px;
+    padding: 0 16px 32px;
+  }
+
+  .melody-peek {
+    top: -64px;
+    left: 6px;
+    width: 116px;
+  }
+
+  .melody-heart {
+    top: 32px;
+    left: -14px;
+    width: 40px;
+  }
+
+  .melody-sit {
+    right: -10px;
+    bottom: -14px;
+    width: 82px;
+  }
+
+  .notebook-washi-tape {
+    left: 67%;
+    width: 88px;
+    height: 22px;
   }
 
   .notebook-cover-strip {
     margin: 0 -16px;
-    height: 82px;
+    height: 96px;
+  }
+
+  .notebook-profile-card .store-memo-note {
+    margin-right: 0;
+    margin-bottom: 24px;
   }
 
   .sticker-avatar-frame {
@@ -2905,7 +3178,7 @@ img {
   }
 
   .quick-trust-bar {
-    margin-bottom: 36px;
+    margin-bottom: 30px;
   }
 
   .reviews-masonry {

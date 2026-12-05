@@ -1114,10 +1114,10 @@ export function AdminDashboard({
             <div className="admin-section-head">
               <div>
                 <h2>
-                  <Settings size={18} /> ข้อมูลร้าน &amp; โลโก้
+                  <Settings size={18} /> ข้อมูลร้าน, โลโก้ &amp; ภาพปกโปรไฟล์
                 </h2>
                 <p className="admin-help">
-                  แก้ไขชื่อร้าน คำโปรย รายละเอียดประกาศ และรูปโปรไฟล์ร้าน
+                  แก้ไขชื่อร้าน คำโปรย รายละเอียดประกาศ โลโก้ และภาพปกด้านบนการ์ดโปรไฟล์ได้ทันที
                 </p>
               </div>
             </div>
@@ -1161,30 +1161,119 @@ export function AdminDashboard({
                 />
               </label>
 
-              <label className="field">
-                <span>อัปโหลดโลโก้ร้านใหม่ (บีบอัด WebP อัตโนมัติ ไม่ใส่ลายน้ำ)</span>
-                <div className="file-upload-box">
-                  <ImagePlus size={17} />
-                  <span>
-                    {settings.logo_file
-                      ? settings.logo_file.name
-                      : "เลือกรูปโลโก้ (PNG / JPG / WEBP)"}
-                  </span>
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp,image/gif"
-                    onChange={(e) =>
-                      setSettings((prev) => ({
-                        ...prev,
-                        logo_file: e.target.files?.[0] || null,
-                      }))
-                    }
-                  />
+              <div className="form-grid-2">
+                <div className="field media-upload-card">
+                  <span>โลโก้ร้าน (บีบอัด WebP อัตโนมัติ)</span>
+                  <div className="media-preview-row">
+                    <img
+                      src={settings.logo_url || siteConfig.defaultLogoUrl}
+                      alt="โลโก้ร้านปัจจุบัน"
+                      className="admin-logo-thumb"
+                    />
+                    <div className="media-preview-meta">
+                      <small>
+                        {settings.logo_url
+                          ? "กำลังใช้โลโก้ที่อัปโหลดเอง"
+                          : "กำลังใช้โลโก้เริ่มต้นชั่วคราว"}
+                      </small>
+                      {settings.logo_url && (
+                        <button
+                          type="button"
+                          className="btn-ghost mini reset-media-btn"
+                          onClick={() =>
+                            setSettings((prev) => ({
+                              ...prev,
+                              logo_url: "",
+                              logo_file: null,
+                            }))
+                          }
+                        >
+                          กลับใช้โลโก้เริ่มต้น
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div className="file-upload-box">
+                    <ImagePlus size={17} />
+                    <span>
+                      {settings.logo_file
+                        ? settings.logo_file.name
+                        : "เลือกโลโก้ร้านใหม่"}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      onChange={(e) =>
+                        setSettings((prev) => ({
+                          ...prev,
+                          logo_file: e.target.files?.[0] || null,
+                        }))
+                      }
+                    />
+                  </div>
                 </div>
-              </label>
+
+                <div className="field media-upload-card">
+                  <span>ภาพปกการ์ดโปรไฟล์ (แถบด้านบนสุด)</span>
+                  <div className="media-preview-row">
+                    {settings.cover_url ? (
+                      <img
+                        src={settings.cover_url}
+                        alt="ภาพปกปัจจุบัน"
+                        className="admin-cover-thumb"
+                      />
+                    ) : (
+                      <div
+                        className="admin-cover-thumb gingham-sample"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <div className="media-preview-meta">
+                      <small>
+                        {settings.cover_url
+                          ? "กำลังใช้ภาพปกที่อัปโหลดเอง"
+                          : "กำลังใช้ลายกิงแฮมพาสเทลเริ่มต้น"}
+                      </small>
+                      {settings.cover_url && (
+                        <button
+                          type="button"
+                          className="btn-ghost mini reset-media-btn"
+                          onClick={() =>
+                            setSettings((prev) => ({
+                              ...prev,
+                              cover_url: "",
+                              cover_file: null,
+                            }))
+                          }
+                        >
+                          ลบรูปปก (ใช้ลายกิงแฮม)
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div className="file-upload-box">
+                    <ImagePlus size={17} />
+                    <span>
+                      {settings.cover_file
+                        ? settings.cover_file.name
+                        : "เลือกภาพปกใหม่ (แนะนำแนวนอน)"}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      onChange={(e) =>
+                        setSettings((prev) => ({
+                          ...prev,
+                          cover_file: e.target.files?.[0] || null,
+                        }))
+                      }
+                    />
+                  </div>
+                </div>
+              </div>
 
               <button type="submit" className="btn-accent" disabled={loading}>
-                {loading ? "กำลังบันทึก..." : "บันทึกข้อมูลร้านค้า"}
+                {loading ? "กำลังบันทึก..." : "บันทึกข้อมูลร้านค้า & รูปภาพ ♡"}
               </button>
             </form>
           </section>
